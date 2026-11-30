@@ -1,0 +1,134 @@
+{
+ "design": {
+  "lib": "LCDCO",
+  "cell": "tb_l3_div16",
+  "view": "config_c"
+ },
+ "models": [
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerRES.lib",
+   "section": "res_typ",
+   "role": "res",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib",
+   "section": "cap_typ",
+   "role": "cap",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib",
+   "section": "hbt_typ",
+   "role": "hbt",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerDIO.lib",
+   "section": "dio_tt",
+   "role": "dio",
+   "enabled": true
+  }
+ ],
+ "corners": [
+  "tt"
+ ],
+ "temps": "27",
+ "vars": [
+  {
+   "name": "vdd",
+   "value": "1.2"
+  },
+  {
+   "name": "fck",
+   "value": "4000000000"
+  },
+  {
+   "name": "st",
+   "value": "0"
+  }
+ ],
+ "analyses": {
+  "op": {
+   "enabled": false
+  },
+  "tran": {
+   "enabled": true,
+   "stop": "2e-8",
+   "step": "5.0000000000000005e-12",
+   "start": "",
+   "maxstep": "1.0000000000000001e-11",
+   "uic": false
+  },
+  "dc": {
+   "enabled": false,
+   "src": "",
+   "start": "0",
+   "stop": "1.2",
+   "step": "0.01"
+  },
+  "ac": {
+   "enabled": false,
+   "type": "dec",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  },
+  "noise": {
+   "enabled": false,
+   "out": "out",
+   "ref": "",
+   "src": "",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  }
+ },
+ "outputs": [
+  {
+   "name": "ratio",
+   "expr": "4000000000/freq(clip(v(clk16), 1.15e-8, 2e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "15.99 16.01"
+  },
+  {
+   "name": "duty_clk16",
+   "expr": "average(clip(v(clk16), 1.2e-8, 2e-8))/vdd",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "0.45 0.55"
+  },
+  {
+   "name": "i_div",
+   "expr": "-average(clip(i(VDD), 1.2e-8, 2e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  }
+ ],
+ "sweep": {
+  "var": "",
+  "values": ""
+ },
+ "options": "method=gear",
+ "control": "",
+ "includes": [],
+ "annotateOp": false,
+ "parallel": 1,
+ "simulator": "ngspice",
+ "type": "ana",
+ "version": 1
+}

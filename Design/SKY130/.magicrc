@@ -1,0 +1,6 @@
+# magic settings for this folder: pins the sky130A PDK, whatever $PDK says in the shell.
+# (Subfolders get the PDK's magicrc from the osic launcher, see ../../.designinit.)
+if {![info exists env(PDK_ROOT)] || $env(PDK_ROOT) eq {}} {set env(PDK_ROOT) $env(HOME)/eda/pdks}
+set env(PDK) sky130A
+set env(PDKPATH) $env(PDK_ROOT)/sky130A
+source $env(PDK_ROOT)/sky130A/libs.tech/magic/sky130A.magicrc

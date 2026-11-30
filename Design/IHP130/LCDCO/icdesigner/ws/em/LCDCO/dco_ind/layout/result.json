@@ -1,0 +1,26 @@
+{
+ "ok": true,
+ "mode": "run",
+ "snp": "dco_ind.s3p",
+ "nports": 3,
+ "z0": 50.0,
+ "cells": [
+  335,
+  285,
+  30
+ ],
+ "ncells": 2864250,
+ "timesteps": [
+  159720,
+  159720,
+  435600
+ ],
+ "seconds": 18177.11,
+ "fstart": 0,
+ "fstop": 25000000000,
+ "numfreq": 501,
+ "warnings": [],
+ "stamp": "02491ad6",
+ "mesh": "mesh.json",
+ "model": "model.gds"
+}

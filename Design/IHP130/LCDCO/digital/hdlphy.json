@@ -1,0 +1,21 @@
+{
+ "sources": [
+  "dco_fine_dsm.v"
+ ],
+ "top": "dco_fine_dsm",
+ "clock_port": "clk",
+ "clock_period_ns": 5,
+ "utilization": 40,
+ "aspect_ratio": 1,
+ "core_margin_um": 5,
+ "place_density": 0.6,
+ "pin_input_side": "left",
+ "pin_output_side": "right",
+ "pin_clock_side": "left",
+ "pin_bus_order": "ascending",
+ "defines": {},
+ "include_dirs": [],
+ "pdk": "ihp-sg13g2",
+ "scl": "sg13g2_stdcell",
+ "corner": "typ_1p20V_25C"
+}

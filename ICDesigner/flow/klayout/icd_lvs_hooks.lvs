@@ -1,0 +1,473 @@
+# ICDesigner: hooks around the IHP SG13G2 LVS deck (sg13g2.lvs). icd_flow.py runs a wrapper deck that includes this
+# file first and the PDK deck after it, unchanged:
+#     # %include <ICDesigner>/flow/klayout/icd_lvs_hooks.lvs
+#     # %include <PDK>/libs.tech/klayout/tech/lvs/sg13g2.lvs
+# Two hooks on the LVS engine (the DSL object the deck runs in):
+#   netlist  (first call, right after the extraction; LVS and net_only runs alike): the nets of the top circuit are
+#            named by the text labels of the top cell only. A flat extraction otherwise joins the labels of every
+#            sub-cell and device PCell on a net into its name ('outp,OUTP', 'ck,q'): a swapped top-level label then
+#            still carries the right name through a sub-cell's own label, and a net that only a sub-cell labels
+#            becomes a port of the top cell. A label belongs to a net when a text of that net has the label's string
+#            at the label's position (both in top-cell coordinates). Nets without a top-cell label lose their name, so
+#            make_top_level_pins (top_lvl_pins=true) makes ports of exactly the labelled nets.
+#            -rd icd_labels=<file.json>: the result (labels per net, labels on no net) for the flow.
+#            Extraction for simulation (net_only=true) only: the parallel fingers of each MOSFET become one device
+#            with the finger count NG and the diffusion areas/perimeters of each net (icd_merge_fingers), and
+#            -rd icd_devices=<file.json> records every device with its terminal nets and position (every call; the
+#            last one, after the deck's simplify, stays).
+#   compare  the two ends of the spiral inductors (LA, LB) and the two gates of the varactor (G1, G2) are declared
+#            interchangeable for the comparison: the deck orders them by position, so a rotated or mirrored device
+#            reads them swapped, although both devices are symmetric in them (centre tap, well and substrate are not).
+require 'json'
+
+class << self
+  ICD_SWAPPABLE = {
+    'inductor' => %w[inductor_1 inductor_2],        # LA, LB of inductor2 (class "inductor": LA, LB, sub)
+    'inductor3' => %w[inductor3_1 inductor3_3],     # LA, LB of inductor3 (LA, LC, LB, sub)
+    'sg13_hv_svaricap' => %w[G1 G2],
+  }.freeze
+
+  alias_method :icd_netlist_orig, :netlist
+  alias_method :icd_compare_orig, :compare
+
+  def netlist(*args)
+    nl = icd_netlist_orig(*args)
+    unless @icd_relabelled
+      @icd_relabelled = true
+      begin
+        icd_top_labels(nl)
+      rescue StandardError => e
+        # names stay as extracted; the flow reports that the top-level names were not checked (no label record)
+        puts "ICDesigner: top-level net names not set from the top cell's labels: #{e.message}"
+      end
+      if $net_only.to_s.downcase == 'true'
+        begin
+          icd_merge_fingers(nl)
+        rescue StandardError => e
+          puts "ICDesigner: MOS fingers not merged with their finger count: #{e.message}"
+        end
+      end
+    end
+    # every call: the last one (after the deck's simplify, before the netlist is written) leaves the final devices
+    if $net_only.to_s.downcase == 'true'
+      begin
+        icd_device_record(nl)
+      rescue StandardError => e
+        puts "ICDesigner: no device record written: #{e.message}"
+      end
+    end
+    nl
+  end
+
+  # Extraction for simulation only (net_only): the parallel fingers of a MOSFET become one device with the finger
+  # count NG and the drain/source areas and perimeters of each net. KLayout's own combination (simplify) sums AS, AD,
+  # PS and PD per terminal without looking at which net a finger's S and D are on; alternate fingers have S and D
+  # swapped, so the merged device carried the average of the two nets' diffusions and no finger count, and the PDK
+  # model (sg13g2_moslv_mod.lib: "if as is given externally, no adjustment for ng is done! -> must be done in the
+  # extractor") then computed the junctions of one wide finger. Group key: class, L, gate, bulk and the unordered pair
+  # of S/D nets; each finger's AS/PS go to the net on its S terminal and AD/PD to the net on its D terminal. One pass
+  # over the devices with a hash per group: O(n).
+  ICD_MOS_TERMS = %w[S G D B].freeze
+  ICD_MOS_PARAMS = %w[L W AS AD PS PD].freeze
+
+  def icd_mos_class?(dc)
+    names = dc.terminal_definitions.map { |t| t.name.upcase }
+    ICD_MOS_TERMS.all? { |t| names.include?(t) } && ICD_MOS_PARAMS.all? { |p| dc.has_parameter?(p) }
+  end
+
+  def icd_merge_fingers(nl)
+    circuit = nl.circuit_by_name(source.cell_obj.name)
+    return unless circuit
+
+    classes = {}
+    groups = {}
+    order = []
+    circuit.each_device do |d|
+      dc = d.device_class
+      ok = classes.fetch(dc.name) { classes[dc.name] = icd_mos_class?(dc) }
+      next unless ok
+
+      t = ICD_MOS_TERMS.to_h { |n| [n, d.net_for_terminal(dc.terminal_id(n))] }
+      next if t.values.any?(&:nil?)
+
+      sd = [t['S'].cluster_id, t['D'].cluster_id].sort
+      key = [dc.name, (d.parameter('L') * 1e4).round, t['G'].cluster_id, t['B'].cluster_id, sd]
+      unless groups[key]
+        groups[key] = []
+        order << key
+      end
+      groups[key] << [d, t]
+    end
+    merged = 0
+    order.each do |key|
+      list = groups[key]
+      next if list.size < 2
+
+      keep, kt = list[0]
+      dc = keep.device_class
+      unless dc.has_parameter?('NG')
+        dc.add_parameter(RBA::DeviceParameterDefinition.new('NG', 'fingers (ICDesigner)', 1.0, false))
+      end
+      s_net = kt['S']
+      w = 0.0
+      ng = 0.0
+      area = Hash.new(0.0)
+      perim = Hash.new(0.0)
+      list.each do |d, t|
+        w += d.parameter('W')
+        ng += [d.parameter('NG'), 1.0].max
+        area[t['S'].cluster_id] += d.parameter('AS')
+        perim[t['S'].cluster_id] += d.parameter('PS')
+        area[t['D'].cluster_id] += d.parameter('AD')
+        perim[t['D'].cluster_id] += d.parameter('PD')
+      end
+      d_net = kt['D']
+      keep.set_parameter('W', w)
+      keep.set_parameter('NG', ng)
+      keep.set_parameter('AS', area[s_net.cluster_id])
+      keep.set_parameter('PS', perim[s_net.cluster_id])
+      if d_net.cluster_id == s_net.cluster_id
+        keep.set_parameter('AD', 0.0)
+        keep.set_parameter('PD', 0.0)
+      else
+        keep.set_parameter('AD', area[d_net.cluster_id])
+        keep.set_parameter('PD', perim[d_net.cluster_id])
+      end
+      list[1..].each { |d, _| circuit.remove_device(d) }
+      merged += list.size - 1
+    end
+    puts "ICDesigner: #{merged} parallel MOS fingers merged into their devices with the finger count NG" if merged > 0
+  end
+
+  # Extraction for simulation only (net_only): -rd icd_devices=<file.json> records the devices of the top circuit
+  # (class, terminal nets, parameters; for the classes below also the bounding box of the terminal shapes in um of
+  # top-cell coordinates) and the marks (top-cell texts "icd~..." that the flow put into the GDS to find the net at a
+  # point: icd_top_labels).
+  # -rd icd_point_classes=<class,class>: for the terminal nets of these devices and for the marked nets also a point
+  # on the net's metal (x, y in um and the Magic layer name), outside every spiral-inductor PCell (Magic does not see
+  # those: the flow takes them out of its GDS), so that Magic's node of the same net can be found by a label there.
+  # Inductor devices (classes "inductor", "inductor3") get the cell they were drawn in: the parent of the PCell
+  # instance (a cell with shapes on IND, 27/0) that holds the device, with that instance's box and the parent's own
+  # labels found on each terminal net (by string and position, as for the top cell's labels).
+  ICD_METALS = [[8, 0, 'metal1'], [10, 0, 'metal2'], [30, 0, 'metal3'], [50, 0, 'metal4'], [67, 0, 'metal5'],
+                [126, 0, 'metal6'], [134, 0, 'metal7']].freeze
+  ICD_IND_CLASSES = %w[inductor inductor3].freeze
+  ICD_IND_LAYER = [27, 0].freeze
+
+  def icd_device_record(nl)
+    return unless $icd_devices && !$icd_devices.to_s.empty?
+
+    circuit = nl.circuit_by_name(source.cell_obj.name)
+    return unless circuit
+
+    l2n = lvs_data
+    ly = source.layout
+    top = source.cell_obj
+    idbu = l2n.internal_layout.dbu
+    point_classes = $icd_point_classes.to_s.split(',').map(&:strip).reject(&:empty?)
+    @icd_ind_boxes ||= icd_inductor_instances(ly, top)
+    excl = RBA::Region.new
+    @icd_ind_boxes.each { |e| excl.insert(e[:box]) }
+    pts = {}
+    point_of = lambda do |net, near = nil|
+      return nil unless net
+      key = [net.cluster_id, near.to_s]
+      pts.fetch(key) { pts[key] = icd_net_point(l2n, ly, top, net, excl, near) }
+    end
+    devs = []
+    circuit.each_device do |d|
+      dc = d.device_class
+      terms = {}
+      box = RBA::Box.new
+      tbox = {}
+      # terminal shapes only for the devices that need a position (walking a net's terminals is O(degree): not for
+      # every MOSFET on a supply net of a digital block)
+      geo = point_classes.include?(dc.name) || ICD_IND_CLASSES.include?(dc.name.downcase)
+      dc.terminal_definitions.each do |td|
+        n = d.net_for_terminal(td.id)
+        terms[td.name] = n ? { 'net' => n.expanded_name, 'cluster' => n.cluster_id } : nil
+        next unless n && geo
+
+        tb = RBA::Box.new
+        n.each_terminal do |tr|
+          next unless tr.device.id == d.id && tr.terminal_id == td.id
+
+          sh = l2n.shapes_of_terminal(tr)
+          sh.each_value { |r| tb += r.bbox } if sh
+        end
+        tbox[td.name] = tb
+        box += tb
+      end
+      params = {}
+      dc.parameter_definitions.each { |pd| params[pd.name] = d.parameter(pd.id) }
+      rec = { 'name' => d.expanded_name, 'class' => dc.name, 'terminals' => terms, 'params' => params }
+      rec['bbox'] = [box.left * idbu, box.bottom * idbu, box.right * idbu, box.top * idbu].map { |v| v.round(4) } unless box.empty?
+      if point_classes.include?(dc.name)
+        dc.terminal_definitions.each do |td|
+          next unless terms[td.name]
+
+          # a point of the net's metal next to this terminal (within 2 um of its shapes), else anywhere on the net:
+          # Magic's node there is the node this terminal sits on
+          tb = tbox[td.name]
+          near = tb && !tb.empty? ? tb.enlarged((2.0 / idbu).round).transformed(RBA::ICplxTrans.new(idbu / ly.dbu)) : nil
+          terms[td.name]['point'] = point_of.call(d.net_for_terminal(td.id), near) || point_of.call(d.net_for_terminal(td.id))
+        end
+      end
+      if ICD_IND_CLASSES.include?(dc.name.downcase) && !box.empty?
+        c = RBA::DPoint.new((box.left + box.right) * idbu / 2, (box.bottom + box.top) * idbu / 2)
+        hit = @icd_ind_boxes.select { |e| e[:dbox].contains?(c) }.max_by { |e| e[:depth] }
+        if hit
+          labels = {}
+          dc.terminal_definitions.each do |td|
+            n = d.net_for_terminal(td.id)
+            labels[td.name] = n ? icd_net_texts(l2n, n, hit[:texts]) : []
+          end
+          rec['drawn_in'] = { 'cell' => hit[:parent], 'pcell' => hit[:cell], 'box' => hit[:dbox].to_s, 'labels' => labels }
+        end
+      end
+      devs << rec
+    end
+    marks = {}
+    (@icd_marks || {}).each do |str, (cid, name0)|
+      n = circuit.net_by_cluster_id(cid)
+      # a net without devices or pins that the deck purged: the flow gives the call its own node
+      marks[str] = n ? { 'net' => n.expanded_name, 'cluster' => cid } : { 'net' => "icd_open_#{cid}", 'cluster' => cid, 'purged' => name0 }
+    end
+    File.write($icd_devices, JSON.generate({ 'top' => circuit.name, 'devices' => devs, 'marks' => marks,
+                                             'inductor_pcells' => @icd_ind_boxes.map { |e| { 'cell' => e[:cell], 'parent' => e[:parent], 'box' => e[:dbox].to_s } } }))
+  end
+
+  # instances of spiral-inductor PCells (cells with shapes of their own on IND) anywhere below the top cell:
+  # [{ cell, parent, depth, box (top dbu), dbox (um), texts: the parent's own texts in top coordinates }]
+  def icd_inductor_instances(ly, top)
+    li = ly.find_layer(*ICD_IND_LAYER)
+    return [] unless li
+
+    out = []
+    texts_of = {}
+    it = RBA::RecursiveInstanceIterator.new(ly, top)
+    until it.at_end?
+      ic = it.inst_cell
+      unless ic.shapes(li).is_empty?
+        t = it.trans * it.inst_trans
+        b = ic.bbox.transformed(t)
+        parent = it.cell
+        ptexts = []
+        ly.layer_indexes.each do |l|
+          parent.shapes(l).each(RBA::Shapes::STexts) do |s|
+            tt = s.text.transformed(it.trans)
+            ptexts << [tt.string, (tt.x * ly.dbu * 1000).round, (tt.y * ly.dbu * 1000).round]
+          end
+        end
+        out << { cell: ic.name, parent: parent.name, depth: it.path.size, box: b, dbox: b.to_dtype(ly.dbu), texts: ptexts.uniq }
+      end
+      it.next
+    end
+    texts_of.clear
+    out.sort_by { |e| [e[:parent], e[:box].left, e[:box].bottom] }
+  end
+
+  # the strings of texts (string, x nm, y nm) that lie on net
+  def icd_net_texts(l2n, net, texts)
+    want = {}
+    texts.each { |t| want[t] = true }
+    idbu = l2n.internal_layout.dbu
+    names = []
+    l2n.layer_names.each do |ln|
+      r = l2n.layer_by_name(ln)
+      next unless r
+
+      sh = RBA::Shapes.new
+      l2n.shapes_of_net(net, r, false, sh)
+      sh.each(RBA::Shapes::STexts) do |s|
+        t = s.text
+        names << t.string if want[[t.string, (t.x * idbu * 1000).round, (t.y * idbu * 1000).round]]
+      end
+    end
+    names.uniq.sort
+  end
+
+  # the extraction layers that are a metal: those inside GDS metal k that cover all of it outside IND up to 0.1 % of
+  # its area (metal1_con = metal1 minus the metal resistors, for example; not the contacts and vias under it, nor the MIM
+  # dielectric inside the Metal5 bottom plate) -> { layer name => Magic layer }. A metal with more metal resistor
+  # area than that is not used for points (another metal of the net is, or the flow reports the net without one).
+  def icd_metal_layers(l2n, ly, top)
+    out = {}
+    scale = l2n.internal_layout.dbu / ly.dbu
+    metals = ICD_METALS.map do |l, d, mname|
+      li = ly.find_layer(l, d)
+      li ? [RBA::Region.new(top.begin_shapes_rec(li)).merged, mname] : nil
+    end.compact.reject { |m, _| m.is_empty? }
+    # the deck takes the coil metal inside IND out of TopMetal1/2's connectivity (general_derivations.lvs)
+    ili = ly.find_layer(*ICD_IND_LAYER)
+    ind = ili ? RBA::Region.new(top.begin_shapes_rec(ili)).merged : RBA::Region.new
+    l2n.layer_names.each do |ln|
+      lr = l2n.layer_by_name(ln)
+      next unless lr
+
+      # a flat copy from the internal layout (the extraction's own regions are deep: no boolean with flat ones)
+      r = RBA::Region.new(RBA::RecursiveShapeIterator.new(l2n.internal_layout, l2n.internal_top_cell, l2n.layer_of(lr)))
+      next if r.is_empty?
+
+      r = r.transformed(RBA::ICplxTrans.new(scale)) if (scale - 1).abs > 1e-12
+      area = r.merged.area
+      metals.each do |m, mname|
+        next unless (r - m).is_empty? && area > 0 && ((m - r) - ind).area <= 1e-3 * m.area
+
+        out[ln] = mname
+        break
+      end
+    end
+    out
+  end
+
+  # a point inside the metal of net (lowest metal first), outside excl and inside near (top dbu, when given):
+  # [x um, y um, Magic layer] or nil
+  def icd_net_point(l2n, ly, top, net, excl, near = nil)
+    @icd_metal_layers ||= icd_metal_layers(l2n, ly, top)
+    scale = l2n.internal_layout.dbu / ly.dbu
+    ICD_METALS.each do |_, _, mname|
+      reg = RBA::Region.new
+      @icd_metal_layers.each do |ln, mn|
+        next unless mn == mname
+
+        s = l2n.shapes_of_net(net, l2n.layer_by_name(ln), true)
+        reg += s unless s.is_empty?
+      end
+      next if reg.is_empty?
+
+      reg = reg.transformed(RBA::ICplxTrans.new(scale)) if (scale - 1).abs > 1e-12
+      cand = reg.merged - excl
+      cand &= RBA::Region.new(near) if near
+      next if cand.is_empty?
+
+      best = nil
+      cand.each do |poly|
+        poly.decompose_trapezoids.each do |tz|
+          a = tz.area
+          best = [a, tz] if best.nil? || a > best[0]
+        end
+      end
+      next unless best
+
+      pts = best[1].each_point.to_a
+      x = pts.sum(&:x).to_f / pts.size
+      y = pts.sum(&:y).to_f / pts.size
+      return [(x * ly.dbu).round(4), (y * ly.dbu).round(4), mname]
+    end
+    nil
+  end
+
+  def compare(*args)
+    [netlist, schematic].each do |nl|
+      next unless nl
+      ICD_SWAPPABLE.each do |cls_name, (t1, t2)|
+        dc = nl.device_class_by_name(cls_name)
+        next unless dc
+        # the SPICE reader names the schematic's class and terminals in upper case (INDUCTOR, INDUCTOR_1)
+        a = dc.terminal_definitions.find { |t| t.name.casecmp?(t1) }
+        b = dc.terminal_definitions.find { |t| t.name.casecmp?(t2) }
+        dc.equivalent_terminal_id(b.id, a.id) if a && b
+      end
+    end
+    icd_compare_orig(*args)
+  end
+
+  def icd_top_labels(nl)
+    src = source
+    ly = src.layout
+    top = src.cell_obj
+    circuit = nl.circuit_by_name(top.name)
+    return unless circuit
+
+    # the top cell's own labels: [string, x nm, y nm] -> GDS layer/datatype
+    labels = {}
+    ly.layer_indexes.each do |li|
+      info = ly.get_info(li)
+      top.shapes(li).each(RBA::Shapes::STexts) do |s|
+        t = s.dtext
+        labels[[t.string, (t.x * 1000).round, (t.y * 1000).round]] = [info.layer, info.datatype]
+      end
+    end
+
+    # the extraction layers that hold texts
+    l2n = lvs_data
+    ily = l2n.internal_layout
+    itop = l2n.internal_top_cell
+    idbu = ily.dbu
+    text_layers = l2n.layer_names.map { |n| l2n.layer_by_name(n) }.compact.select do |r|
+      it = RBA::RecursiveShapeIterator.new(ily, itop, l2n.layer_of(r))
+      it.shape_flags = RBA::Shapes::STexts
+      !it.at_end?
+    end
+
+    found = {}
+    nets = {}
+    marks = {}
+    renamed = 0
+    cleared = 0
+    circuit.each_net do |net|
+      next if net.name.to_s.empty?
+      names = []
+      text_layers.each do |r|
+        sh = RBA::Shapes.new
+        l2n.shapes_of_net(net, r, false, sh)
+        sh.each(RBA::Shapes::STexts) do |s|
+          t = s.text
+          key = [t.string, (t.x * idbu * 1000).round, (t.y * idbu * 1000).round]
+          next unless labels[key]
+          found[key] = true
+          # a mark of the flow (icd~...): records the net at its point, names nothing
+          if t.string.start_with?('icd~')
+            marks[t.string] = net.cluster_id
+            next
+          end
+          names << t.string
+        end
+      end
+      names = names.uniq.sort
+      old = net.name
+      if names.empty?
+        net.name = ''
+        cleared += 1
+      else
+        net.name = names.join(',')
+        renamed += 1
+      end
+      nets[net.expanded_name] = { 'labels' => names, 'extracted' => old }
+    end
+    # with black boxes (marks): a net that only a black box's pin touches has no device, and the deck's simplify
+    # (purge_nets) would drop it, also when it is labelled. Each marked or labelled net gets a call of an empty
+    # one-pin subcircuit ICD_KEEP, which keeps it; icd_flow.py takes those calls out of the written netlist.
+    unless marks.empty?
+      keeper = nl.circuit_by_name('ICD_KEEP')
+      unless keeper
+        keeper = RBA::Circuit.new
+        keeper.name = 'ICD_KEEP'
+        keeper.dont_purge = true      # an empty circuit is purged otherwise, with its calls
+        nl.add(keeper)
+        keeper.create_pin('a')
+      end
+      keep = marks.values.to_h { |cid| [cid, true] }
+      circuit.each_net { |n| keep[n.cluster_id] = true unless n.name.to_s.empty? }
+      keep.keys.sort.each do |cid|
+        n = circuit.net_by_cluster_id(cid)
+        next unless n
+
+        sc = circuit.create_subcircuit(keeper, "icdkeep#{cid}")
+        sc.connect_pin(keeper.pin_by_id(0), n)
+      end
+    end
+    @icd_marks = marks.transform_values { |cid| [cid, (circuit.net_by_cluster_id(cid) || nil)&.expanded_name] }
+    # labels of the pin-text purpose (datatype 25) that touch no conductor: a label meant as a port that names nothing
+    unplaced = labels.reject { |k, ld| found[k] || ld[1] != 25 || k[0].start_with?('icd~') }.map do |(s, x, y), ld|
+      { 'label' => s, 'x' => x / 1000.0, 'y' => y / 1000.0, 'layer' => "#{ld[0]}/#{ld[1]}" }
+    end
+    unplaced.sort_by! { |u| [u['label'], u['x'], u['y']] }
+    puts "ICDesigner: nets of #{top.name} named by its own labels: #{renamed} labelled, #{cleared} named only by " \
+         "sub-cell or device labels (now internal), #{unplaced.size} top-cell labels on no net"
+    return unless $icd_labels && !$icd_labels.to_s.empty?
+
+    File.write($icd_labels, JSON.pretty_generate({ 'top' => top.name, 'nets' => nets, 'unplaced' => unplaced }))
+  end
+end

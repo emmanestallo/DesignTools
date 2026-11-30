@@ -1,0 +1,74 @@
+/* Waveform viewer (loaded after shared/app.css and shared/sim.css). */
+.wv-main { flex: 1; display: flex; min-height: 0; }
+.wv-tree { width: 270px; flex: none; display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--border); min-height: 0; }
+.wv-tree .pad-x .vs-input { height: 24px; font-size: 12px; }
+.wv-tree .icon-btn.on { background: color-mix(in srgb, var(--accent) 35%, transparent); outline: 1px solid var(--focusBorder); outline-offset: -1px; }
+.wv-center { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wv-plot { flex: 1; position: relative; min-height: 90px; background: var(--canvasBG); overflow: hidden; }
+.wv-plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+
+/* hover readout: values lead, names follow */
+.wv-tip { position: absolute; z-index: 4; display: none; pointer-events: none; min-width: 120px; max-width: 340px; padding: 5px 8px 6px; border-radius: 4px;
+  background: var(--widgetBG); border: 1px solid var(--widgetBorder); box-shadow: 0 2px 8px rgba(0,0,0,0.28); font-size: 12px; }
+body.light .wv-tip { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+.wv-tip.show { display: block; }
+.wv-tip .tx { font-size: 11px; color: var(--dimFG); margin-bottom: 3px; }
+.wv-tip .row { display: grid; grid-template-columns: 14px auto minmax(0, 1fr); gap: 7px; align-items: center; height: 19px; }
+.wv-tip .v { font-size: 11.5px; font-weight: 600; color: var(--fg); text-align: right; white-space: nowrap; }
+.wv-tip .n { color: var(--dimFG); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.wv-nav { height: 34px; flex: none; position: relative; background: var(--canvasBG); border-top: 1px solid var(--border); }
+.wv-nav canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.wv-table { flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--editor); border-top: 1px solid var(--border); }
+.wv-table .body { flex: 1; overflow: auto; min-height: 0; }
+.wv-tt td.vis { width: 26px; padding: 0 0 0 10px; color: var(--dimFG); }
+.wv-tt td.vis:hover { color: var(--fg); }
+.wv-tt td.vis .codicon { font-size: 14px; vertical-align: middle; }
+.wv-tt td.sample { width: 26px; padding: 0 4px; }
+.wv-tt td.name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.wv-tt td.run { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.wv-tt tr.off td.name, .wv-tt tr.off td.sample, .wv-tt tr.off td.num { opacity: 0.45; }
+.wv-tt tr.grp td { cursor: default; }
+.wv-tt tr.grp.act td { box-shadow: inset 2px 0 0 var(--accent); }
+.wv-tt .grp-u { font-weight: 400; margin-left: 8px; }
+.wv-tt .grp-act { font-weight: 400; margin-left: 8px; color: var(--fg); }
+.wv-tt input.rename { height: 20px; font-size: 12px; padding: 0 4px; }
+
+.calc-row { flex: none; display: flex; gap: 6px; align-items: center; padding: 5px 10px; background: var(--editor); border-top: 1px solid var(--border); min-width: 0; }
+.calc-row .vs-input { height: 24px; flex: 1 1 200px; min-width: 120px; }
+.calc-row .vs-button { flex: none; }
+.wv-fx { font-style: italic; font-family: Georgia, "Times New Roman", serif; font-size: 13px; padding: 0 8px; }
+.wv-chips { display: flex; gap: 4px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.wv-chip { cursor: default; max-width: 260px; overflow: hidden; }
+.wv-chip:hover { border-color: var(--focusBorder); }
+.wv-calc-err { color: var(--error); font-size: 12px; min-width: 0; flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.wv-status .dim-sb { opacity: 0.7; }
+
+.tree-row { height: 22px; display: flex; align-items: center; gap: 5px; padding-right: 6px; font-size: 12.5px; white-space: nowrap; cursor: default; }
+.tree-row:hover { background: var(--listHover); }
+.tree-row.sel { background: var(--listSelection); }
+.tree-row .chev { width: 14px; text-align: center; font-size: 12px; flex: none; }
+.tree-row .codicon { font-size: 13px; flex: none; }
+.tree-row .nm { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tree-row .tag { margin-left: auto; color: var(--dimFG); font-size: 10.5px; padding-left: 6px; flex: none; }
+.tree-row .tree-pts { margin-left: auto; height: 16px; font-size: 10px; padding: 0 5px; }
+.tree-row .sim-sample { margin-left: 4px; }
+.tree-row .acts { width: 20px; height: 20px; margin-left: 2px; opacity: 0; }
+.tree-row .acts .codicon { font-size: 13px; }
+.tree-row:hover .acts { opacity: 1; }
+
+/* trace style dialog */
+.wv-swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wv-swatch { width: 22px; height: 22px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent); }
+.wv-swatch.on, .wv-color.on { outline: 2px solid var(--focusBorder); outline-offset: 1px; }
+.wv-color { width: 34px; height: 24px; padding: 0 2px; border: 1px solid var(--inputBorder); border-radius: 4px; background: var(--inputBG); }
+.wv-style-preview { width: 240px; height: 24px; border: 1px solid var(--border); border-radius: 4px; background: var(--canvasBG); }
+
+/* "…" overflow of a narrow toolbar: framed so it reads as a button, with the number of hidden tools */
+.wv-toolbar .wv-more { padding: 0 6px; gap: 3px; border: 1px solid var(--inputBorder); background: color-mix(in srgb, var(--fg) 6%, transparent); opacity: 1; }
+.wv-toolbar .wv-more .wv-more-n { font-size: 10.5px; font-weight: 600; color: var(--dimFG); }
+/* a tool that does not apply to the current graph: dimmed but hoverable for its tooltip */
+.wv-toolbar .tool.unavail { opacity: 0.3; }
+.wv-toolbar .tool.unavail:hover { background: transparent; }

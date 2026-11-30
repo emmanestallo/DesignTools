@@ -1,0 +1,28 @@
+// vaLib va_comparator: comparator with finite gain, bandwidth and optional hysteresis (circuit-tied: the
+// hysteresis is positive feedback from the output node, the response time is the internal node y).
+//
+//   vd  = V(inp, inn) + vhys*(V(out) - vmid)/(vhi - vlo) + vos      (vhys: total hysteresis width, V)
+//   y   = vlo + (vhi - vlo)*(1 + tanh(vd/vw))/2,  vw = (vhi - vlo)/(2*gain)    through a pole of time constant tau
+//   out = y behind rout
+`include "constants.vams"
+`include "disciplines.vams"
+module va_comparator(inp, inn, out);
+    input inp, inn; output out; electrical inp, inn, out;
+    electrical y;
+    parameter real gain = 1e3   from (0:inf);    // small-signal gain at the threshold
+    parameter real vhi  = 1.2;                   // output high (V)
+    parameter real vlo  = 0.0;                   // output low (V)
+    parameter real tau  = 10e-12 from (0:inf);   // response time constant (s)
+    parameter real vhys = 0.0   from [0:inf);    // hysteresis width (V); 0: none
+    parameter real vos  = 0.0;                   // input offset (V)
+    parameter real rout = 10    from (0:inf);    // output resistance (ohm)
+    real vd, vw, vmid;
+    analog begin
+        vmid = 0.5 * (vhi + vlo);
+        vw   = (vhi - vlo) / (2.0 * gain);
+        vd   = V(inp, inn) + vos + vhys * (V(out) - vmid) / (vhi - vlo);
+        I(y) <+ V(y) - (vlo + (vhi - vlo) * 0.5 * (1.0 + tanh(vd / vw)));
+        I(y) <+ ddt(tau * V(y));
+        I(out) <+ (V(out) - V(y)) / rout;
+    end
+endmodule

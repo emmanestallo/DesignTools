@@ -1,0 +1,260 @@
+{
+ "design": {
+  "lib": "LCDCO",
+  "cell": "tb_clk",
+  "view": "schematic"
+ },
+ "models": [
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerRES.lib",
+   "section": "res_typ",
+   "role": "res",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib",
+   "section": "cap_typ",
+   "role": "cap",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib",
+   "section": "hbt_typ",
+   "role": "hbt",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerDIO.lib",
+   "section": "dio_tt",
+   "role": "dio",
+   "enabled": true
+  }
+ ],
+ "corners": [
+  "tt"
+ ],
+ "temps": "27",
+ "vars": [
+  {
+   "name": "vdd",
+   "value": "1.2"
+  },
+  {
+   "name": "amp",
+   "value": "0.35"
+  },
+  {
+   "name": "fosc",
+   "value": "3200000000"
+  }
+ ],
+ "analyses": {
+  "op": {
+   "enabled": false
+  },
+  "tran": {
+   "enabled": true,
+   "stop": "3e-8",
+   "step": "3.125e-12",
+   "start": "",
+   "maxstep": "6.25e-12",
+   "uic": false
+  },
+  "dc": {
+   "enabled": false,
+   "src": "",
+   "start": "0",
+   "stop": "1.2",
+   "step": "0.01"
+  },
+  "ac": {
+   "enabled": false,
+   "type": "dec",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  },
+  "noise": {
+   "enabled": false,
+   "out": "out",
+   "ref": "",
+   "src": "",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  }
+ },
+ "outputs": [
+  {
+   "name": "f_outp",
+   "expr": "freq(clip(v(outp), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "duty_outp",
+   "expr": "average(clip(v(outp), 1.5e-8, 3e-8))/vdd",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "0.45 0.55"
+  },
+  {
+   "name": "duty_outn",
+   "expr": "average(clip(v(outn), 1.5e-8, 3e-8))/vdd",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "0.45 0.55"
+  },
+  {
+   "name": "outp_min",
+   "expr": "ymin(clip(v(outp), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "outp_max",
+   "expr": "ymax(clip(v(outp), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "ratio",
+   "expr": "3200000000/freq(clip(v(clk16), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "15.99 16.01"
+  },
+  {
+   "name": "duty_clk16",
+   "expr": "average(clip(v(clk16), 1.5e-8, 3e-8))/vdd",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "0.45 0.55"
+  },
+  {
+   "name": "clk16_min",
+   "expr": "ymin(clip(v(clk16), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "clk16_max",
+   "expr": "ymax(clip(v(clk16), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "i_buf",
+   "expr": "-average(clip(i(VDD), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "i_div",
+   "expr": "-average(clip(i(VDDD), 1.5e-8, 3e-8))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "tp",
+   "expr": "v(tp)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "tn",
+   "expr": "v(tn)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "outp",
+   "expr": "v(outp)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "outn",
+   "expr": "v(outn)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "ck",
+   "expr": "v(ck)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "q1",
+   "expr": "v(xdiv.q1)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "q2",
+   "expr": "v(xdiv.q2)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "q3",
+   "expr": "v(xdiv.q3)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "q4",
+   "expr": "v(xdiv.q4)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "clk16",
+   "expr": "v(clk16)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  }
+ ],
+ "sweep": {
+  "var": "",
+  "values": ""
+ },
+ "options": "method=gear",
+ "control": "",
+ "includes": [],
+ "annotateOp": false,
+ "parallel": 3,
+ "simulator": "ngspice",
+ "type": "ana",
+ "version": 1
+}

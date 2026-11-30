@@ -1,0 +1,406 @@
+{
+ "shapes": [
+  {
+   "id": "s0",
+   "t": "rect",
+   "b": [
+    -40,
+    -90,
+    40,
+    90
+   ]
+  },
+  {
+   "id": "s1",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     70
+    ],
+    [
+     -40,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "s2",
+   "t": "text",
+   "x": -36,
+   "y": 70,
+   "text": "coarse[3]",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s3",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     50
+    ],
+    [
+     -40,
+     50
+    ]
+   ]
+  },
+  {
+   "id": "s4",
+   "t": "text",
+   "x": -36,
+   "y": 50,
+   "text": "coarse[2]",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s5",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     30
+    ],
+    [
+     -40,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "s6",
+   "t": "text",
+   "x": -36,
+   "y": 30,
+   "text": "coarse[1]",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s7",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     10
+    ],
+    [
+     -40,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "s8",
+   "t": "text",
+   "x": -36,
+   "y": 10,
+   "text": "coarse[0]",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s9",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     -10
+    ],
+    [
+     -40,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "s10",
+   "t": "text",
+   "x": -36,
+   "y": -10,
+   "text": "medium[2]",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s11",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     -30
+    ],
+    [
+     -40,
+     -30
+    ]
+   ]
+  },
+  {
+   "id": "s12",
+   "t": "text",
+   "x": -36,
+   "y": -30,
+   "text": "medium[1]",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s13",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     -50
+    ],
+    [
+     -40,
+     -50
+    ]
+   ]
+  },
+  {
+   "id": "s14",
+   "t": "text",
+   "x": -36,
+   "y": -50,
+   "text": "medium[0]",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s15",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     -70
+    ],
+    [
+     -40,
+     -70
+    ]
+   ]
+  },
+  {
+   "id": "s16",
+   "t": "text",
+   "x": -36,
+   "y": -70,
+   "text": "vtune",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s17",
+   "t": "line",
+   "pts": [
+    [
+     40,
+     70
+    ],
+    [
+     60,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "s18",
+   "t": "text",
+   "x": 36,
+   "y": 70,
+   "text": "tp",
+   "size": 7,
+   "anchor": "end"
+  },
+  {
+   "id": "s19",
+   "t": "line",
+   "pts": [
+    [
+     40,
+     50
+    ],
+    [
+     60,
+     50
+    ]
+   ]
+  },
+  {
+   "id": "s20",
+   "t": "text",
+   "x": 36,
+   "y": 50,
+   "text": "tn",
+   "size": 7,
+   "anchor": "end"
+  },
+  {
+   "id": "s21",
+   "t": "line",
+   "pts": [
+    [
+     0,
+     90
+    ],
+    [
+     0,
+     110
+    ]
+   ]
+  },
+  {
+   "id": "s22",
+   "t": "text",
+   "x": 0,
+   "y": 82,
+   "text": "vhalf",
+   "size": 6,
+   "anchor": "middle"
+  },
+  {
+   "id": "s23",
+   "t": "line",
+   "pts": [
+    [
+     0,
+     -90
+    ],
+    [
+     0,
+     -110
+    ]
+   ]
+  },
+  {
+   "id": "s24",
+   "t": "text",
+   "x": 0,
+   "y": -82,
+   "text": "vss",
+   "size": 6,
+   "anchor": "middle"
+  }
+ ],
+ "pins": [
+  {
+   "id": "p25",
+   "name": "coarse[3]",
+   "x": -60,
+   "y": 70,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p26",
+   "name": "coarse[2]",
+   "x": -60,
+   "y": 50,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p27",
+   "name": "coarse[1]",
+   "x": -60,
+   "y": 30,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p28",
+   "name": "coarse[0]",
+   "x": -60,
+   "y": 10,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p29",
+   "name": "medium[2]",
+   "x": -60,
+   "y": -10,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p30",
+   "name": "medium[1]",
+   "x": -60,
+   "y": -30,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p31",
+   "name": "medium[0]",
+   "x": -60,
+   "y": -50,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p32",
+   "name": "vtune",
+   "x": -60,
+   "y": -70,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p33",
+   "name": "tp",
+   "x": 60,
+   "y": 70,
+   "dir": "out",
+   "side": "right"
+  },
+  {
+   "id": "p34",
+   "name": "tn",
+   "x": 60,
+   "y": 50,
+   "dir": "out",
+   "side": "right"
+  },
+  {
+   "id": "p35",
+   "name": "vhalf",
+   "x": 0,
+   "y": 110,
+   "dir": "inout",
+   "side": "top"
+  },
+  {
+   "id": "p36",
+   "name": "vss",
+   "x": 0,
+   "y": -110,
+   "dir": "inout",
+   "side": "bottom"
+  }
+ ],
+ "labels": [
+  {
+   "id": "b37",
+   "kind": "name",
+   "x": -40,
+   "y": 98,
+   "anchor": "start"
+  },
+  {
+   "id": "b38",
+   "kind": "cell",
+   "x": 0,
+   "y": 0,
+   "anchor": "middle"
+  }
+ ],
+ "type": "symbol",
+ "version": 1
+}

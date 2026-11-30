@@ -1,0 +1,142 @@
+{
+ "instances": [
+  {
+   "id": "i0",
+   "name": "L1",
+   "lib": "LCDCO",
+   "cell": "dco_ind",
+   "view": "symbol",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i5",
+   "name": "VA",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -200,
+   "y": -100,
+   "orient": "R0",
+   "params": {
+    "dc": "0.6",
+    "acm": "0.5",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i8",
+   "name": "VB",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 200,
+   "y": -100,
+   "orient": "R0",
+   "params": {
+    "dc": "0.6",
+    "acm": "0.5",
+    "acp": "180"
+   }
+  },
+  {
+   "id": "i11",
+   "name": "VC",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -200,
+   "y": 110,
+   "orient": "R0",
+   "params": {
+    "dc": "0.6",
+    "acm": "0",
+    "acp": "0"
+   }
+  }
+ ],
+ "wires": [],
+ "pins": [],
+ "labels": [
+  {
+   "id": "l1",
+   "text": "la",
+   "x": -60,
+   "y": -40
+  },
+  {
+   "id": "l2",
+   "text": "lb",
+   "x": 60,
+   "y": -40
+  },
+  {
+   "id": "l3",
+   "text": "ct",
+   "x": 0,
+   "y": 40
+  },
+  {
+   "id": "l4",
+   "text": "0",
+   "x": 60,
+   "y": 40
+  },
+  {
+   "id": "l6",
+   "text": "la",
+   "x": -200,
+   "y": -70
+  },
+  {
+   "id": "l7",
+   "text": "0",
+   "x": -200,
+   "y": -130
+  },
+  {
+   "id": "l9",
+   "text": "lb",
+   "x": 200,
+   "y": -70
+  },
+  {
+   "id": "l10",
+   "text": "0",
+   "x": 200,
+   "y": -130
+  },
+  {
+   "id": "l12",
+   "text": "ct",
+   "x": -200,
+   "y": 140
+  },
+  {
+   "id": "l13",
+   "text": "0",
+   "x": -200,
+   "y": 80
+  }
+ ],
+ "notes": [
+  {
+   "id": "n1",
+   "text": "Tank inductor dco_ind (EM model view em_model): differential AC 1 V between la and lb, centre tap at 0.6 V (AC ground), sub at 0 V",
+   "x": -260,
+   "y": 200,
+   "size": 9
+  },
+  {
+   "id": "n2",
+   "text": "Zdiff = 1/(-i(VA)); outputs at 2.4 GHz: Ldiff = Im(Zdiff)/w, Qdiff = Im/Re, Rdiff = Re",
+   "x": -260,
+   "y": 180,
+   "size": 8
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

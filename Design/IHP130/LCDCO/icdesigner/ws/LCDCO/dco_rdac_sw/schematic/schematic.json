@@ -1,0 +1,334 @@
+{
+ "instances": [
+  {
+   "id": "i0",
+   "name": "MNA",
+   "lib": "sg13g2_pr",
+   "cell": "sg13_lv_nmos",
+   "view": "symbol",
+   "x": -60,
+   "y": 60,
+   "orient": "R270",
+   "params": {
+    "w": "1u",
+    "l": "0.13u",
+    "ng": "1",
+    "m": "1"
+   }
+  },
+  {
+   "id": "i1",
+   "name": "MNB",
+   "lib": "sg13g2_pr",
+   "cell": "sg13_lv_nmos",
+   "view": "symbol",
+   "x": 60,
+   "y": 60,
+   "orient": "R270",
+   "params": {
+    "w": "1u",
+    "l": "0.13u",
+    "ng": "1",
+    "m": "1"
+   }
+  },
+  {
+   "id": "i2",
+   "name": "MPA",
+   "lib": "sg13g2_pr",
+   "cell": "sg13_lv_pmos",
+   "view": "symbol",
+   "x": -60,
+   "y": -60,
+   "orient": "R90",
+   "params": {
+    "w": "1u",
+    "l": "0.13u",
+    "ng": "1",
+    "m": "1"
+   }
+  },
+  {
+   "id": "i3",
+   "name": "MPB",
+   "lib": "sg13g2_pr",
+   "cell": "sg13_lv_pmos",
+   "view": "symbol",
+   "x": 60,
+   "y": -60,
+   "orient": "R90",
+   "params": {
+    "w": "1u",
+    "l": "0.13u",
+    "ng": "1",
+    "m": "1"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "id": "w4",
+   "pts": [
+    [
+     -30,
+     50
+    ],
+    [
+     30,
+     50
+    ]
+   ]
+  },
+  {
+   "id": "w5",
+   "pts": [
+    [
+     -30,
+     -50
+    ],
+    [
+     30,
+     -50
+    ]
+   ]
+  },
+  {
+   "id": "w6",
+   "pts": [
+    [
+     -90,
+     50
+    ],
+    [
+     -90,
+     -50
+    ]
+   ]
+  },
+  {
+   "id": "w7",
+   "pts": [
+    [
+     90,
+     50
+    ],
+    [
+     90,
+     -50
+    ]
+   ]
+  },
+  {
+   "id": "w8",
+   "pts": [
+    [
+     -140,
+     0
+    ],
+    [
+     -90,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w9",
+   "pts": [
+    [
+     90,
+     0
+    ],
+    [
+     140,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w12",
+   "pts": [
+    [
+     -60,
+     90
+    ],
+    [
+     -60,
+     120
+    ]
+   ]
+  },
+  {
+   "id": "w13",
+   "pts": [
+    [
+     60,
+     90
+    ],
+    [
+     60,
+     120
+    ]
+   ]
+  },
+  {
+   "id": "w14",
+   "pts": [
+    [
+     -60,
+     -90
+    ],
+    [
+     -60,
+     -120
+    ]
+   ]
+  },
+  {
+   "id": "w15",
+   "pts": [
+    [
+     60,
+     -90
+    ],
+    [
+     60,
+     -120
+    ]
+   ]
+  }
+ ],
+ "pins": [
+  {
+   "id": "p10",
+   "name": "tap",
+   "dir": "inout",
+   "x": -140,
+   "y": 0,
+   "orient": "R180"
+  },
+  {
+   "id": "p11",
+   "name": "out",
+   "dir": "inout",
+   "x": 140,
+   "y": 0,
+   "orient": "R0"
+  },
+  {
+   "id": "p16",
+   "name": "lo",
+   "dir": "in",
+   "x": -60,
+   "y": 120,
+   "orient": "R90"
+  },
+  {
+   "id": "p17",
+   "name": "hi",
+   "dir": "in",
+   "x": 60,
+   "y": 120,
+   "orient": "R90"
+  },
+  {
+   "id": "p18",
+   "name": "lon",
+   "dir": "in",
+   "x": -60,
+   "y": -120,
+   "orient": "R270"
+  },
+  {
+   "id": "p19",
+   "name": "hin",
+   "dir": "in",
+   "x": 60,
+   "y": -120,
+   "orient": "R270"
+  },
+  {
+   "id": "p26",
+   "name": "vdd",
+   "dir": "inout",
+   "x": -200,
+   "y": -120,
+   "orient": "R0"
+  },
+  {
+   "id": "p28",
+   "name": "vss",
+   "dir": "inout",
+   "x": -200,
+   "y": 120,
+   "orient": "R0"
+  }
+ ],
+ "labels": [
+  {
+   "id": "l20",
+   "text": "vss",
+   "x": -60,
+   "y": 40
+  },
+  {
+   "id": "l21",
+   "text": "vss",
+   "x": 60,
+   "y": 40
+  },
+  {
+   "id": "l22",
+   "text": "vdd",
+   "x": -60,
+   "y": -40
+  },
+  {
+   "id": "l23",
+   "text": "vdd",
+   "x": 60,
+   "y": -40
+  },
+  {
+   "id": "l24",
+   "text": "in",
+   "x": 0,
+   "y": 50
+  },
+  {
+   "id": "l25",
+   "text": "ip",
+   "x": 0,
+   "y": -50
+  },
+  {
+   "id": "l27",
+   "text": "vdd",
+   "x": -200,
+   "y": -120
+  },
+  {
+   "id": "l29",
+   "text": "vss",
+   "x": -200,
+   "y": 120
+  }
+ ],
+ "notes": [
+  {
+   "id": "n30",
+   "text": "dco_rdac_sw: unit switch of the RDAC multiplexer (one per tap)",
+   "x": -220,
+   "y": 200,
+   "size": 9
+  },
+  {
+   "id": "n31",
+   "text": "NMOS 1u (L 0.13u lo, 0.13u hi) in series; PMOS 1u (L 0.13u lon, 0.13u hin) in series; on when lo = hi = 1",
+   "x": -220,
+   "y": 182,
+   "size": 8
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

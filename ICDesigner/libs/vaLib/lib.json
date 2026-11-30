@@ -1,0 +1,5 @@
+{
+ "name": "vaLib",
+ "tech": null,
+ "description": "Verilog-A blocks tied to circuits (state on nodes): VACASK and ngspice (OpenVAF). Shipped with ICDesigner, read-only."
+}

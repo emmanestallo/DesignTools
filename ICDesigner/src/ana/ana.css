@@ -1,0 +1,251 @@
+/* Analysis window (loaded after shared/app.css and shared/sim.css). All colours from the theme variables. */
+.ana-nows { position: relative; flex: 1; }
+.pill > .codicon { font-size: 12px; }
+.pill.ok > .codicon { color: var(--success); }
+.pill.err > .codicon { color: var(--error); }
+.pill.warn > .codicon { color: var(--warning); }
+.pill.info > .codicon { color: var(--info); }
+.pill.muted > .codicon { color: var(--dimFG); }
+.pill .k { font-size: 10.5px; }
+
+/* ---------------------------------------------------------------- run bar and run map */
+.ana-runbar { gap: 5px; padding: 0 8px; }
+.ana-runbar .seg button.disabled { opacity: 0.45; }
+.ana-runbar .seg button.disabled:hover { color: var(--dimFG); }
+.ana-runbar .seg .nf { font-size: 12px; color: var(--warning); }
+.ana-matrix { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }
+.ana-matrix:hover { border-color: var(--focusBorder); }
+.ana-matrix > .codicon { color: var(--dimFG); }
+.ana-anpills { display: flex; gap: 4px; min-width: 0; overflow: hidden; flex: 0 1 auto; }
+.ana-runstate { display: flex; align-items: center; gap: 6px; flex: none; padding-left: 8px; }
+.ana-prog { width: 140px; }
+.ana-rtext { font-size: 12px; }
+.ana-elapsed { font-size: 11.5px; min-width: 34px; }
+.ana-ready { font-size: 12px; }
+
+.ana-runmap { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 5px 10px; max-height: 62px; overflow-y: auto; background: var(--editor); border-bottom: 1px solid var(--border); }
+.ana-rm-label { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; line-height: 14px; color: var(--dimFG); }
+.ana-cells { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px; }
+.ana-cell { width: 14px; height: 14px; padding: 0; flex: none; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent); background: transparent; color: var(--editor); }
+.ana-cell .codicon { font-size: 10px; }
+.ana-cell:hover { outline: 1px solid var(--focusBorder); outline-offset: 1px; }
+.ana-cell.running { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.ana-cell.ok { background: var(--success); border-color: var(--success); }
+.ana-cell.fail { background: var(--error); border-color: var(--error); }
+.ana-cell.skip { border-style: dashed; color: var(--dimFG); }
+
+/* ---------------------------------------------------------------- layout */
+.ana-main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ana-top { flex: 1; display: flex; min-height: 0; }
+.ana-left { flex: none; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--sidebar); }
+.ana-left .sim-panel-head { background: var(--sidebar); }
+.ana-left-scroll { flex: 1; min-height: 0; overflow: auto; }
+.ana-right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--editor); }
+.ana-bottom { flex: none; display: flex; flex-direction: column; min-height: 80px; background: var(--editor); }
+
+/* collapsible sections */
+.ana-sec { border-bottom: 1px solid var(--border); }
+.ana-sec-head { height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 4px; font-size: 11px; cursor: default; white-space: nowrap; overflow: hidden; }
+.ana-sec-head:hover { background: var(--listHover); }
+.ana-sec-head .chev { width: 16px; font-size: 14px; flex: none; text-align: center; color: var(--dimFG); }
+.ana-sec-head .title { font-weight: 700; letter-spacing: 0.04em; flex: none; }
+.ana-sec-head .grow { flex: 1; min-width: 0; }
+.ana-sec-head .icon-btn { width: 20px; height: 20px; font-size: 13px; }
+.ana-badge { height: 16px; font-size: 10.5px; padding: 0 5px; }
+.ana-sec-body { padding: 2px 12px 10px 12px; }
+.ana-sec.closed .ana-sec-body { display: none; }
+
+.ana-form { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 5px 8px; align-items: center; font-size: 12px; }
+.ana-form .k { color: var(--dimFG); }
+.ana-form .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ana-form .vs-select, .ana-form .vs-input { height: 24px; font-size: 12px; width: 100%; min-width: 0; }
+.ana-link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.ana-link .codicon { font-size: 13px; }
+
+.ana-sub { display: flex; align-items: center; gap: 6px; margin: 6px 0 4px; font-size: 11.5px; }
+.ana-qa { font-size: 11.5px; }
+.ana-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ana-chip { height: 22px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--inputBorder); font-size: 12px; color: var(--fg); background: transparent; white-space: nowrap; }
+.ana-chip .codicon { font-size: 12px; }
+button.ana-chip:hover { border-color: var(--focusBorder); }
+.ana-chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: color-mix(in srgb, var(--focusBorder) 80%, transparent); }
+.ana-chip.bad { border-color: var(--warning); }
+.ana-chip.bad > .codicon { color: var(--warning); }
+.ana-chip.ghost { border-style: dashed; color: var(--dimFG); }
+.ana-chip .x { width: 16px; height: 16px; margin-right: -5px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; color: var(--dimFG); }
+.ana-chip .x:hover { background: rgba(127,127,127,0.25); color: var(--fg); }
+.ana-chip .num { font-size: 11.5px; }
+.ana-add.vs-input { height: 22px; font-size: 12px; flex: 1 1 90px; min-width: 80px; width: auto; }
+.ana-note { margin-top: 6px; font-size: 11.5px; line-height: 1.4; color: var(--dimFG); }
+
+.ana-mrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; height: 26px; font-size: 12px; }
+.ana-mrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ana-mrow.off .nm { color: var(--dimFG); }
+.ana-secsel.vs-select { height: 22px; font-size: 12px; max-width: 130px; }
+.ana-bycorner { max-width: 150px; overflow: hidden; }
+
+.ana-preview { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 11.5px; }
+
+.ana-varsec { flex: none; border-top: 1px solid var(--border); border-bottom: none; }
+.ana-varsec .ana-sec-body { padding: 0 6px 6px 12px; }
+.ana-vars-scroll { overflow: auto; min-height: 0; }
+.ana-vars td { padding: 0 2px; }
+.ana-vars th { padding: 0 6px; }
+.ana-vars th.del, .ana-vars td.del { width: 26px; }
+.ana-vcell { display: flex; align-items: center; gap: 2px; }
+.ana-warnic { color: var(--warning); font-size: 13px; flex: none; }
+
+/* inputs inside table cells (commit on change/Enter) */
+.ana-cellin { width: 100%; height: 22px; min-width: 0; padding: 0 5px; border: 1px solid transparent; border-radius: 3px; background: transparent; outline: none; font-size: 12px; }
+.ana-cellin.mono { font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-size: 11.5px; }
+.ana-cellin:hover { border-color: var(--inputBorder); }
+.ana-cellin:focus { border-color: var(--focusBorder); background: var(--inputBG); }
+.ana-cellin.invalid { border-color: var(--error); }
+.ana-cellin::placeholder { color: var(--dimFG); opacity: 0.6; }
+
+/* ---------------------------------------------------------------- analyses cards */
+.ana-ansec { flex: none; max-height: 46%; overflow: auto; }
+.ana-ansec .ana-sec-body { padding: 0; }
+.ana-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; padding: 4px 10px 10px; }
+.ana-card { min-width: 0; padding: 5px 8px 7px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--fg) 3%, var(--editor)); cursor: default; transition: border-color 0.1s, background-color 0.1s; }
+.ana-card:hover { border-color: var(--focusBorder); }
+.ana-card:focus-visible { outline: 1px solid var(--focusBorder); outline-offset: 1px; }
+.ana-card-head { height: 22px; display: flex; align-items: center; gap: 7px; }
+.ana-card-head .nm { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ana-card-head .icon-btn { width: 20px; height: 20px; font-size: 13px; color: var(--dimFG); }
+.ana-card-head .icon-btn:hover { color: var(--fg); }
+.ana-card-args { margin-top: 3px; padding-left: 33px; font-size: 11px; line-height: 16px; color: var(--fg); }
+.ana-card-args > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ana-card-args > div + div { color: var(--dimFG); }
+.ana-card-warn { margin-top: 4px; padding-left: 33px; display: flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ana-card-warn .codicon { color: var(--warning); font-size: 13px; flex: none; }
+.ana-card.warn { border-color: color-mix(in srgb, var(--warning) 60%, var(--border)); }
+.ana-card.off { border-color: var(--border); border-style: dashed; background: transparent; }
+.ana-card.off .nm { font-weight: 400; color: var(--dimFG); }
+.ana-card.off .ana-card-args { opacity: 0.55; }
+
+/* ---------------------------------------------------------------- outputs table */
+.ana-outsec { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ana-outhead .ana-badge { flex: none; }
+.ana-allruns.vs-button { height: 22px; flex: none; margin-right: 4px; }
+.ana-outbody { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.ana-empty-acts { display: flex; gap: 6px; margin-top: 6px; }
+.ana-outs { table-layout: fixed; }
+.ana-outs td { padding: 0 4px; }
+.ana-outs th { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
+.ana-outs th.num, .ana-outs td.num { padding-right: 10px; }
+.ana-outs td.num { overflow: hidden; text-overflow: ellipsis; }
+.ana-outs .c-grip { width: 18px; padding: 0 0 0 2px; }
+.ana-outs .c-plot { width: 30px; }
+.ana-outs .c-type { width: 70px; }
+.ana-outs .c-name { width: 120px; }
+.ana-outs .c-an { width: 74px; }
+.ana-outs .c-spec { width: 88px; }
+.ana-outs .c-val { width: 92px; }
+.ana-outs .c-pass { width: 72px; }
+.ana-outs .c-run { width: 104px; }
+.ana-outs .c-more { width: 84px; }
+.ana-outs .c-del { width: 28px; }
+.ana-outs th.c-more .link { display: inline-flex; align-items: center; gap: 3px; font-weight: 400; }
+.ana-outs th.c-more .codicon { font-size: 12px; }
+.ana-outs th.c-grip, .ana-outs td.c-grip, .ana-outs th.c-plot, .ana-outs td.c-plot, .ana-outs th.c-type, .ana-outs td.c-type, .ana-outs th.c-name, .ana-outs td.c-name { position: sticky; z-index: 1; background: var(--editor); }
+.ana-outs thead th.c-grip, .ana-outs thead th.c-plot, .ana-outs thead th.c-type, .ana-outs thead th.c-name { z-index: 3; }
+.ana-outs .c-grip { left: 0; }
+.ana-outs .c-plot { left: 18px; }
+.ana-outs .c-type { left: 48px; }
+.ana-outs .c-name { left: 118px; box-shadow: inset -1px 0 0 var(--border); }
+.ana-outs tbody tr:hover td.c-grip, .ana-outs tbody tr:hover td.c-plot, .ana-outs tbody tr:hover td.c-type, .ana-outs tbody tr:hover td.c-name { background: var(--listHover); }
+.ana-outs tbody tr.sel td.c-grip, .ana-outs tbody tr.sel td.c-plot, .ana-outs tbody tr.sel td.c-type, .ana-outs tbody tr.sel td.c-name { background: var(--listSelection); }
+.ana-grip { display: inline-flex; color: var(--dimFG); opacity: 0; cursor: grab; }
+.ana-grip .codicon { font-size: 13px; }
+.ana-outs tr:hover .ana-grip, .ana-outs tr.sel .ana-grip { opacity: 1; }
+.ana-plot { width: 22px; height: 22px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; color: var(--dimFG); }
+.ana-plot .codicon { font-size: 14px; }
+.ana-plot:hover { background: rgba(127,127,127,0.2); color: var(--fg); }
+.ana-plot.on { color: var(--fg); }
+.ana-type { height: 16px; font-size: 10.5px; padding: 0 5px; gap: 3px; }
+.ana-ansel.vs-select { height: 22px; font-size: 12px; width: 100%; padding: 0 2px; }
+.ana-wave { display: inline-flex; align-items: center; gap: 4px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 11.5px; }
+.ana-wave .codicon { font-size: 12px; }
+.ana-pm { font-size: 12px; margin-left: 4px; vertical-align: -2px; }
+.ana-pm.ok { color: var(--success); }
+.ana-pm.err { color: var(--error); }
+.ana-outs tr.drop-above td { box-shadow: inset 0 2px 0 var(--focusBorder); }
+.ana-outs tr.drop-below td { box-shadow: inset 0 -2px 0 var(--focusBorder); }
+
+/* ---------------------------------------------------------------- bottom panel */
+.ana-bhead { gap: 2px; padding-right: 6px; border-bottom: 1px solid var(--border); }
+.ana-bhead .panel-tab { flex: none; }
+.ana-btools { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.ana-btools .vs-button.small { height: 22px; flex: none; }
+.ana-btools .icon-btn { flex: none; }
+.ana-tabcount { min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--secondaryButtonBG); color: var(--fg); font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.ana-tabbadge:empty { display: none; }
+.ana-bbody { position: relative; }
+.ana-logseg button { padding: 0 7px; gap: 4px; }
+.ana-logseg button .n { font-size: 10.5px; color: var(--dimFG); }
+.ana-logseg .sev-warn { color: var(--warning); }
+.ana-logseg .sev-error { color: var(--error); }
+.ana-logfilt.vs-input { width: 150px; height: 24px; font-size: 12px; flex: 0 1 150px; }
+.ana-shown { font-size: 11px; flex: none; }
+.icon-btn.ana-tog.on { background: color-mix(in srgb, var(--accent) 35%, transparent); outline: 1px solid var(--focusBorder); outline-offset: -1px; }
+
+.ana-log { padding: 3px 0 6px; font: 12px/18px "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; }
+.ana-ll { display: flex; align-items: flex-start; gap: 6px; padding: 0 12px 0 6px; }
+.ana-ll .g { width: 14px; flex: none; display: inline-flex; justify-content: center; padding-top: 2px; user-select: none; }
+.ana-ll .g .codicon { font-size: 12px; }
+.ana-ll .rp { height: 16px; margin-top: 1px; font-size: 10.5px; padding: 0 5px; }
+.ana-ll .t { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-all; }
+.ana-ll.error .g { color: var(--error); }
+.ana-ll.error .t { color: var(--error); }
+.ana-ll.warn .g { color: var(--warning); }
+.ana-ll.warn .t { color: var(--warning); }
+.ana-ll.ok .g { color: var(--success); }
+.ana-ll.dim .t { color: var(--dimFG); }
+.ana-log-empty { padding: 8px 26px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; }
+
+.ana-nl { width: max-content; min-width: 100%; padding: 4px 0 8px; font: 12px/1.55 "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; }
+.ana-nl-line { display: flex; white-space: pre; }
+.ana-nl-line .ln { width: 52px; flex: none; padding-right: 14px; text-align: right; color: var(--gutterFG); user-select: none; }
+.ana-nl-line .code { padding-right: 16px; }
+.ana-nl .cmt { color: var(--nl-cmt); }
+.ana-nl .dir { color: var(--nl-dir); }
+.ana-nl .el { color: var(--nl-el); }
+.ana-nl .cont { color: var(--nl-cont); }
+.ana-nl .ctl { color: var(--nl-ctl); }
+
+/* results matrix: sticky header, first column, pinned min/max/mean */
+.ana-res { width: max-content; min-width: 100%; }
+.ana-res th.c-run, .ana-res td.c-run { position: sticky; left: 0; z-index: 2; background: var(--editor); border-right: 1px solid var(--border); min-width: 110px; }
+.ana-res thead th.c-run { z-index: 4; }
+.ana-res tbody tr:hover td.c-run { background: var(--listHover); }
+.ana-res tbody tr.sel td.c-run { background: var(--listSelection); }
+.ana-res th.sortable { cursor: default; }
+.ana-res th.sortable:hover { color: var(--fg); background: var(--listHover); }
+.ana-res th.sorted { color: var(--fg); }
+.ana-res th .sorti { font-size: 12px; margin-right: 3px; vertical-align: -2px; }
+.ana-res th .spec { margin-left: 6px; font-weight: 400; font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.5px; color: var(--dimFG); }
+.ana-res td.num { min-width: 92px; }
+.ana-res td.worst { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 75%, transparent); font-weight: 600; }
+.ana-worst { display: inline-flex; align-items: center; height: 14px; margin-left: 6px; padding: 0 4px; border-radius: 3px; font: 600 9.5px "Segoe UI", system-ui, sans-serif; letter-spacing: 0.03em; vertical-align: 1px;
+  color: var(--fg); background: color-mix(in srgb, var(--warning) 16%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent); }
+.ana-res tr.failed td.c-run { color: var(--dimFG); }
+.ana-res td.c-status .pill { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.ana-res tfoot td { position: sticky; z-index: 1; height: 22px; border-bottom: none; font-size: 11.5px; background: color-mix(in srgb, var(--fg) 5%, var(--editor)); }
+.ana-res tfoot td.c-run { z-index: 3; color: var(--dimFG); font-weight: 600; background: color-mix(in srgb, var(--fg) 5%, var(--editor)); }
+.ana-res tfoot tr.sum-min td { bottom: 44px; border-top: 1px solid var(--border); }
+.ana-res tfoot tr.sum-max td { bottom: 22px; }
+.ana-res tfoot tr.sum-mean td { bottom: 0; }
+.ana-range { display: inline-block; position: relative; width: 36px; height: 4px; margin-right: 8px; border-radius: 2px; vertical-align: middle; background: color-mix(in srgb, var(--fg) 16%, transparent); }
+.ana-range .dot { position: absolute; top: -2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); }
+
+/* ---------------------------------------------------------------- status bar */
+.ana-sbmsg { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ana-sbmsg:empty { display: none; }
+.ana-sb-err { color: var(--error); }
+.ana-sb-err .codicon { color: var(--error); }
+.state-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; background: var(--dimFG); }
+.state-dot.run { background: var(--warning); }
+.state-dot.ok { background: var(--success); }
+.state-dot.err { background: var(--error); }

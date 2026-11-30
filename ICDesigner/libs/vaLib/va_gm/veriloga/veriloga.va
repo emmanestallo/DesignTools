@@ -1,0 +1,18 @@
+// vaLib va_gm: differential transconductor with a soft current limit and channel noise.
+//
+//   i = imax*tanh(gm*V(inp, inn)/imax), sourced out of outp into the circuit and back into outn;
+//   output conductance 1/ro between outp and outn; drain current noise 4kT*gamma*gm (white).
+`include "constants.vams"
+`include "disciplines.vams"
+module va_gm(inp, inn, outp, outn);
+    input inp, inn; output outp, outn; electrical inp, inn, outp, outn;
+    parameter real gm    = 1e-3  from (0:inf);   // transconductance (S)
+    parameter real imax  = 1e-3  from (0:inf);   // current limit (A)
+    parameter real ro    = 1e9   from (0:inf);   // output resistance (ohm)
+    parameter real gamma = 0.0   from [0:inf);   // noise factor (2/3: long-channel MOS); 0: noiseless
+    analog begin
+        I(outp, outn) <+ -imax * tanh(gm * V(inp, inn) / imax);
+        I(outp, outn) <+ V(outp, outn) / ro;
+        I(outp, outn) <+ white_noise(4.0 * `P_K * $temperature * gamma * gm, "channel");
+    end
+endmodule

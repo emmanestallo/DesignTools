@@ -1,0 +1,869 @@
+{
+ "instances": [
+  {
+   "id": "iRdca",
+   "name": "Rdca",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": 0,
+   "y": -50,
+   "orient": "R0",
+   "params": {
+    "r": "686.5093e-3",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iL0a",
+   "name": "L0a",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 0,
+   "y": -130,
+   "orient": "R0",
+   "params": {
+    "l": "478.4213e-12",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRs1a",
+   "name": "Rs1a",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": -40,
+   "y": -210,
+   "orient": "MY",
+   "params": {
+    "r": "433.605e-3",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iLs1a",
+   "name": "Ls1a",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 40,
+   "y": -210,
+   "orient": "R0",
+   "params": {
+    "l": "24.94785e-12",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRs2a",
+   "name": "Rs2a",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": -40,
+   "y": -290,
+   "orient": "MY",
+   "params": {
+    "r": "25.01051",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iLs2a",
+   "name": "Ls2a",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 40,
+   "y": -290,
+   "orient": "R0",
+   "params": {
+    "l": "84.48024e-12",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRs1b",
+   "name": "Rs1b",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": -40,
+   "y": -370,
+   "orient": "MY",
+   "params": {
+    "r": "433.605e-3",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iLs1b",
+   "name": "Ls1b",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 40,
+   "y": -370,
+   "orient": "R0",
+   "params": {
+    "l": "24.94785e-12",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRs2b",
+   "name": "Rs2b",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": -40,
+   "y": -450,
+   "orient": "MY",
+   "params": {
+    "r": "25.01051",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iLs2b",
+   "name": "Ls2b",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 40,
+   "y": -450,
+   "orient": "R0",
+   "params": {
+    "l": "84.48024e-12",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iL0b",
+   "name": "L0b",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 0,
+   "y": -530,
+   "orient": "R0",
+   "params": {
+    "l": "478.4213e-12",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRdcb",
+   "name": "Rdcb",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": 0,
+   "y": -610,
+   "orient": "R0",
+   "params": {
+    "r": "686.5093e-3",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iCp",
+   "name": "Cp",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": -120,
+   "y": -330,
+   "orient": "MY",
+   "params": {
+    "c": "52.68343e-15",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iCox1",
+   "name": "Cox1",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": -360,
+   "y": -50,
+   "orient": "R0",
+   "params": {
+    "c": "20.13878e-15",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRsub1",
+   "name": "Rsub1",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": -400,
+   "y": -130,
+   "orient": "MY",
+   "params": {
+    "r": "7.709671e3",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iCsub1",
+   "name": "Csub1",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": -320,
+   "y": -130,
+   "orient": "R0",
+   "params": {
+    "c": "5.509123e-15",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iCox2",
+   "name": "Cox2",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 200,
+   "y": -710,
+   "orient": "R0",
+   "params": {
+    "c": "21.50548e-15",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRsub2",
+   "name": "Rsub2",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": 160,
+   "y": -790,
+   "orient": "MY",
+   "params": {
+    "r": "7.639663e3",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iCsub2",
+   "name": "Csub2",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 240,
+   "y": -790,
+   "orient": "R0",
+   "params": {
+    "c": "5.537646e-15",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iCox3",
+   "name": "Cox3",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 480,
+   "y": -370,
+   "orient": "R0",
+   "params": {
+    "c": "72.84011e-15",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iRsub3",
+   "name": "Rsub3",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": 440,
+   "y": -450,
+   "orient": "MY",
+   "params": {
+    "r": "8.397302e3",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "iCsub3",
+   "name": "Csub3",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 520,
+   "y": -450,
+   "orient": "R0",
+   "params": {
+    "c": "4.503382e-15",
+    "ic": ""
+   }
+  },
+  {
+   "id": "iKab",
+   "name": "Kab",
+   "lib": "analogLib",
+   "cell": "mutual",
+   "view": "symbol",
+   "x": 300,
+   "y": -160,
+   "orient": "R0",
+   "params": {
+    "ind1": "L0a",
+    "ind2": "L0b",
+    "k": "766.8245e-3"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "id": "w1",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     -20
+    ]
+   ]
+  },
+  {
+   "id": "w2",
+   "pts": [
+    [
+     0,
+     -80
+    ],
+    [
+     0,
+     -100
+    ]
+   ]
+  },
+  {
+   "id": "w3",
+   "pts": [
+    [
+     0,
+     -160
+    ],
+    [
+     0,
+     -180
+    ]
+   ]
+  },
+  {
+   "id": "w4",
+   "pts": [
+    [
+     -40,
+     -180
+    ],
+    [
+     40,
+     -180
+    ]
+   ]
+  },
+  {
+   "id": "w5",
+   "pts": [
+    [
+     -40,
+     -240
+    ],
+    [
+     40,
+     -240
+    ]
+   ]
+  },
+  {
+   "id": "w6",
+   "pts": [
+    [
+     0,
+     -240
+    ],
+    [
+     0,
+     -260
+    ]
+   ]
+  },
+  {
+   "id": "w7",
+   "pts": [
+    [
+     -40,
+     -260
+    ],
+    [
+     40,
+     -260
+    ]
+   ]
+  },
+  {
+   "id": "w8",
+   "pts": [
+    [
+     -40,
+     -320
+    ],
+    [
+     40,
+     -320
+    ]
+   ]
+  },
+  {
+   "id": "w9",
+   "pts": [
+    [
+     0,
+     -320
+    ],
+    [
+     0,
+     -340
+    ]
+   ]
+  },
+  {
+   "id": "w10",
+   "pts": [
+    [
+     -40,
+     -340
+    ],
+    [
+     40,
+     -340
+    ]
+   ]
+  },
+  {
+   "id": "w11",
+   "pts": [
+    [
+     -40,
+     -400
+    ],
+    [
+     40,
+     -400
+    ]
+   ]
+  },
+  {
+   "id": "w12",
+   "pts": [
+    [
+     0,
+     -400
+    ],
+    [
+     0,
+     -420
+    ]
+   ]
+  },
+  {
+   "id": "w13",
+   "pts": [
+    [
+     -40,
+     -420
+    ],
+    [
+     40,
+     -420
+    ]
+   ]
+  },
+  {
+   "id": "w14",
+   "pts": [
+    [
+     -40,
+     -480
+    ],
+    [
+     40,
+     -480
+    ]
+   ]
+  },
+  {
+   "id": "w15",
+   "pts": [
+    [
+     0,
+     -480
+    ],
+    [
+     0,
+     -500
+    ]
+   ]
+  },
+  {
+   "id": "w16",
+   "pts": [
+    [
+     0,
+     -560
+    ],
+    [
+     0,
+     -580
+    ]
+   ]
+  },
+  {
+   "id": "w17",
+   "pts": [
+    [
+     0,
+     -640
+    ],
+    [
+     0,
+     -660
+    ]
+   ]
+  },
+  {
+   "id": "w18",
+   "pts": [
+    [
+     -120,
+     0
+    ],
+    [
+     -120,
+     -300
+    ]
+   ]
+  },
+  {
+   "id": "w19",
+   "pts": [
+    [
+     -120,
+     -360
+    ],
+    [
+     -120,
+     -660
+    ]
+   ]
+  },
+  {
+   "id": "w20",
+   "pts": [
+    [
+     -360,
+     0
+    ],
+    [
+     -360,
+     -20
+    ]
+   ]
+  },
+  {
+   "id": "w21",
+   "pts": [
+    [
+     -360,
+     -80
+    ],
+    [
+     -360,
+     -100
+    ]
+   ]
+  },
+  {
+   "id": "w22",
+   "pts": [
+    [
+     -400,
+     -100
+    ],
+    [
+     -320,
+     -100
+    ]
+   ]
+  },
+  {
+   "id": "w23",
+   "pts": [
+    [
+     -400,
+     -160
+    ],
+    [
+     -320,
+     -160
+    ]
+   ]
+  },
+  {
+   "id": "w24",
+   "pts": [
+    [
+     200,
+     -660
+    ],
+    [
+     200,
+     -680
+    ]
+   ]
+  },
+  {
+   "id": "w25",
+   "pts": [
+    [
+     200,
+     -740
+    ],
+    [
+     200,
+     -760
+    ]
+   ]
+  },
+  {
+   "id": "w26",
+   "pts": [
+    [
+     160,
+     -760
+    ],
+    [
+     240,
+     -760
+    ]
+   ]
+  },
+  {
+   "id": "w27",
+   "pts": [
+    [
+     160,
+     -820
+    ],
+    [
+     240,
+     -820
+    ]
+   ]
+  },
+  {
+   "id": "w28",
+   "pts": [
+    [
+     480,
+     -320
+    ],
+    [
+     480,
+     -340
+    ]
+   ]
+  },
+  {
+   "id": "w29",
+   "pts": [
+    [
+     480,
+     -400
+    ],
+    [
+     480,
+     -420
+    ]
+   ]
+  },
+  {
+   "id": "w30",
+   "pts": [
+    [
+     440,
+     -420
+    ],
+    [
+     520,
+     -420
+    ]
+   ]
+  },
+  {
+   "id": "w31",
+   "pts": [
+    [
+     440,
+     -480
+    ],
+    [
+     520,
+     -480
+    ]
+   ]
+  },
+  {
+   "id": "w32",
+   "pts": [
+    [
+     -360,
+     -160
+    ],
+    [
+     -360,
+     -860
+    ]
+   ]
+  },
+  {
+   "id": "w33",
+   "pts": [
+    [
+     200,
+     -820
+    ],
+    [
+     200,
+     -860
+    ]
+   ]
+  },
+  {
+   "id": "w34",
+   "pts": [
+    [
+     480,
+     -480
+    ],
+    [
+     480,
+     -860
+    ]
+   ]
+  },
+  {
+   "id": "w35",
+   "pts": [
+    [
+     -360,
+     -860
+    ],
+    [
+     620,
+     -860
+    ]
+   ]
+  },
+  {
+   "id": "w36",
+   "pts": [
+    [
+     -480,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w37",
+   "pts": [
+    [
+     0,
+     -320
+    ],
+    [
+     620,
+     -320
+    ]
+   ]
+  },
+  {
+   "id": "w38",
+   "pts": [
+    [
+     -120,
+     -660
+    ],
+    [
+     340,
+     -660
+    ]
+   ]
+  }
+ ],
+ "pins": [
+  {
+   "id": "p_a",
+   "name": "la",
+   "dir": "inout",
+   "x": -480,
+   "y": 0,
+   "orient": "R180"
+  },
+  {
+   "id": "p_b",
+   "name": "lb",
+   "dir": "inout",
+   "x": 340,
+   "y": -660,
+   "orient": "R0"
+  },
+  {
+   "id": "p_ct",
+   "name": "ct",
+   "dir": "inout",
+   "x": 620,
+   "y": -320,
+   "orient": "R0"
+  },
+  {
+   "id": "p_sub",
+   "name": "sub",
+   "dir": "inout",
+   "x": 620,
+   "y": -860,
+   "orient": "R0"
+  }
+ ],
+ "labels": [],
+ "notes": [
+  {
+   "id": "n_fit",
+   "text": "EM model of dco_ind: lumped elements fitted to dco_ind.s3p (ICDesigner)\nterminals la, lb (ends, ports 1 and 2), ct (centre tap, port 3), sub (substrate); halves coupled by Kab\nfit band 0 GHz to 15.71 GHz (315 points), skin sections 2: valid in this band only\nL error max 0.83 % at 9.4 GHz, Q error max 5.5 % at 2.3 GHz (0.07853 GHz to 9.424 GHz)\n|S model - S EM| max 8.02e-3, rms 3.13e-3; SRF 15.81 GHz (EM 15.71 GHz)\ndifferential with ct and sub at AC ground; common mode (a, b tied, to ct): L error max 16 % at 0.1 GHz, R error max 30 %; k = 0.7668\nwarning: skin section 2 has its corner at the upper limit (47.12 GHz, 3× the band end): inside the band it acts as a loss rising with f² (in a 1-port result typically the substrate loss)\nwarning: the common-mode inductance differs from the data by 16 % at 100 MHz\nno coupling to other structures is modelled",
+   "x": -480,
+   "y": -910,
+   "size": 8
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

@@ -1,0 +1,23 @@
+{
+ "top": {
+  "lib": "LCDCO",
+  "cell": "tb_fine_path",
+  "view": "schematic"
+ },
+ "viewList": [
+  "schematic",
+  "em_model",
+  "veriloga",
+  "verilog",
+  "symbol"
+ ],
+ "cellBindings": {
+  "LCDCO/dco_fine_dsm": "verilog"
+ },
+ "instBindings": {},
+ "extraction": {
+  "parasitics": "none"
+ },
+ "type": "config",
+ "version": 1
+}

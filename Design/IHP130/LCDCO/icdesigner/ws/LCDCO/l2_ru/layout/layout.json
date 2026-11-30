@@ -1,0 +1,12 @@
+{
+ "dbu": 0.001,
+ "shapes": [],
+ "pins": [],
+ "instances": [],
+ "gds": "layout.gds",
+ "gdsTop": "l2_ru_pc",
+ "l2key": "{\"pcell\":\"rppd\",\"params\":{\"w\":\"2u\",\"l\":\"7.5u\",\"b\":\"0\",\"Calculate\":\"R\"},\"strip\":[],\"remap\":[],\"stripTexts\":false,\"v\":2}",
+ "l2note": "rppd string unit resistor (PCell, Calculate=R)",
+ "type": "layout",
+ "version": 1
+}

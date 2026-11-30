@@ -1,0 +1,12 @@
+{
+ "dbu": 0.001,
+ "shapes": [],
+ "pins": [],
+ "instances": [],
+ "gds": "layout.gds",
+ "gdsTop": "l2_cf_pc",
+ "l2key": "{\"pcell\":\"cmim\",\"params\":{\"w\":\"25.8u\",\"l\":\"25.8u\",\"Calculate\":\"C\"},\"strip\":[],\"remap\":[],\"stripTexts\":false,\"v\":2}",
+ "l2note": "cmim filter capacitor unit (PCell, Calculate=C)",
+ "type": "layout",
+ "version": 1
+}

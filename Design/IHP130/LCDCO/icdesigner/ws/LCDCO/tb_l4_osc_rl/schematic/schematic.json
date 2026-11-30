@@ -1,0 +1,1214 @@
+{
+ "instances": [
+  {
+   "id": "i0",
+   "name": "XO",
+   "lib": "LCDCO",
+   "cell": "l4_osc_core",
+   "view": "symbol",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i5",
+   "name": "CLp",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 180,
+   "y": -20,
+   "orient": "R0",
+   "params": {
+    "c": "15f",
+    "ic": ""
+   }
+  },
+  {
+   "id": "i7",
+   "name": "gnd7",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 180,
+   "y": -70,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i15",
+   "name": "CLn",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 300,
+   "y": -240,
+   "orient": "R0",
+   "params": {
+    "c": "15f",
+    "ic": ""
+   }
+  },
+  {
+   "id": "i17",
+   "name": "gnd17",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 300,
+   "y": -290,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i23",
+   "name": "IK",
+   "lib": "analogLib",
+   "cell": "ipulse",
+   "view": "symbol",
+   "x": 450,
+   "y": 20,
+   "orient": "R0",
+   "params": {
+    "i1": "0",
+    "i2": "ikick",
+    "td": "0.2n",
+    "tr": "50p",
+    "tf": "50p",
+    "pw": "0.4n",
+    "per": "1"
+   }
+  },
+  {
+   "id": "i28",
+   "name": "VH",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -460,
+   "y": 40,
+   "orient": "R0",
+   "params": {
+    "dc": "vh",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i31",
+   "name": "gnd31",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -460,
+   "y": -10,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i33",
+   "name": "VT",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -360,
+   "y": 40,
+   "orient": "R0",
+   "params": {
+    "dc": "vt",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i36",
+   "name": "gnd36",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -360,
+   "y": -10,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i38",
+   "name": "VC3",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -420,
+   "y": -440,
+   "orient": "R0",
+   "params": {
+    "dc": "(1.2*(floor(cc/8)-2*floor(cc/16)))",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i41",
+   "name": "gnd41",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -420,
+   "y": -490,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i43",
+   "name": "VC2",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -270,
+   "y": -560,
+   "orient": "R0",
+   "params": {
+    "dc": "(1.2*(floor(cc/4)-2*floor(cc/8)))",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i46",
+   "name": "gnd46",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -270,
+   "y": -610,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i48",
+   "name": "VC1",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -120,
+   "y": -440,
+   "orient": "R0",
+   "params": {
+    "dc": "(1.2*(floor(cc/2)-2*floor(cc/4)))",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i51",
+   "name": "gnd51",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -120,
+   "y": -490,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i53",
+   "name": "VC0",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 30,
+   "y": -560,
+   "orient": "R0",
+   "params": {
+    "dc": "(1.2*(floor(cc/1)-2*floor(cc/2)))",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i56",
+   "name": "gnd56",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 30,
+   "y": -610,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i58",
+   "name": "VM2",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 180,
+   "y": -440,
+   "orient": "R0",
+   "params": {
+    "dc": "(1.2*(floor(mc/4)-2*floor(mc/8)))",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i61",
+   "name": "gnd61",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 180,
+   "y": -490,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i63",
+   "name": "VM1",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 330,
+   "y": -560,
+   "orient": "R0",
+   "params": {
+    "dc": "(1.2*(floor(mc/2)-2*floor(mc/4)))",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i66",
+   "name": "gnd66",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 330,
+   "y": -610,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i68",
+   "name": "VM0",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 480,
+   "y": -440,
+   "orient": "R0",
+   "params": {
+    "dc": "(1.2*(floor(mc/1)-2*floor(mc/2)))",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i71",
+   "name": "gnd71",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 480,
+   "y": -490,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i92",
+   "name": "gnd92",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 0,
+   "y": -150,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "l4xl",
+   "name": "XL",
+   "lib": "LCDCO",
+   "cell": "dco_ind",
+   "view": "symbol",
+   "x": 700,
+   "y": 300,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "l4rl0",
+   "name": "RRA",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": 900,
+   "y": 400,
+   "orient": "R0",
+   "params": {
+    "r": "0.0754",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "l4rl3",
+   "name": "LRA",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 1000,
+   "y": 400,
+   "orient": "R0",
+   "params": {
+    "l": "34.7p",
+    "ic": ""
+   }
+  },
+  {
+   "id": "l4rl6",
+   "name": "RRB",
+   "lib": "analogLib",
+   "cell": "res",
+   "view": "symbol",
+   "x": 900,
+   "y": 250,
+   "orient": "R0",
+   "params": {
+    "r": "0.0754",
+    "noisy": ""
+   }
+  },
+  {
+   "id": "l4rl9",
+   "name": "LRB",
+   "lib": "analogLib",
+   "cell": "ind",
+   "view": "symbol",
+   "x": 1000,
+   "y": 250,
+   "orient": "R0",
+   "params": {
+    "l": "34.7p",
+    "ic": ""
+   }
+  }
+ ],
+ "wires": [
+  {
+   "id": "w1",
+   "pts": [
+    [
+     60,
+     70
+    ],
+    [
+     380,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "w2",
+   "pts": [
+    [
+     60,
+     50
+    ],
+    [
+     150,
+     50
+    ]
+   ]
+  },
+  {
+   "id": "w6",
+   "pts": [
+    [
+     180,
+     70
+    ],
+    [
+     180,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "w8",
+   "pts": [
+    [
+     180,
+     -50
+    ],
+    [
+     180,
+     -70
+    ]
+   ]
+  },
+  {
+   "id": "w10",
+   "pts": [
+    [
+     240,
+     70
+    ],
+    [
+     240,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "w12",
+   "pts": [
+    [
+     240,
+     -50
+    ],
+    [
+     240,
+     -70
+    ]
+   ]
+  },
+  {
+   "id": "w13",
+   "pts": [
+    [
+     150,
+     50
+    ],
+    [
+     150,
+     -150
+    ],
+    [
+     380,
+     -150
+    ]
+   ]
+  },
+  {
+   "id": "w16",
+   "pts": [
+    [
+     300,
+     -150
+    ],
+    [
+     300,
+     -210
+    ]
+   ]
+  },
+  {
+   "id": "w18",
+   "pts": [
+    [
+     300,
+     -270
+    ],
+    [
+     300,
+     -290
+    ]
+   ]
+  },
+  {
+   "id": "w20",
+   "pts": [
+    [
+     360,
+     -150
+    ],
+    [
+     360,
+     -210
+    ]
+   ]
+  },
+  {
+   "id": "w22",
+   "pts": [
+    [
+     360,
+     -270
+    ],
+    [
+     360,
+     -290
+    ]
+   ]
+  },
+  {
+   "id": "w24",
+   "pts": [
+    [
+     450,
+     50
+    ],
+    [
+     450,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "w25",
+   "pts": [
+    [
+     380,
+     70
+    ],
+    [
+     450,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "w26",
+   "pts": [
+    [
+     450,
+     -10
+    ],
+    [
+     450,
+     -150
+    ]
+   ]
+  },
+  {
+   "id": "w27",
+   "pts": [
+    [
+     380,
+     -150
+    ],
+    [
+     450,
+     -150
+    ]
+   ]
+  },
+  {
+   "id": "w29",
+   "pts": [
+    [
+     -460,
+     70
+    ],
+    [
+     -460,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "w32",
+   "pts": [
+    [
+     -460,
+     10
+    ],
+    [
+     -460,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "w34",
+   "pts": [
+    [
+     -360,
+     70
+    ],
+    [
+     -360,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "w37",
+   "pts": [
+    [
+     -360,
+     10
+    ],
+    [
+     -360,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "w39",
+   "pts": [
+    [
+     -420,
+     -410
+    ],
+    [
+     -420,
+     -390
+    ]
+   ]
+  },
+  {
+   "id": "w42",
+   "pts": [
+    [
+     -420,
+     -470
+    ],
+    [
+     -420,
+     -490
+    ]
+   ]
+  },
+  {
+   "id": "w44",
+   "pts": [
+    [
+     -270,
+     -530
+    ],
+    [
+     -270,
+     -510
+    ]
+   ]
+  },
+  {
+   "id": "w47",
+   "pts": [
+    [
+     -270,
+     -590
+    ],
+    [
+     -270,
+     -610
+    ]
+   ]
+  },
+  {
+   "id": "w49",
+   "pts": [
+    [
+     -120,
+     -410
+    ],
+    [
+     -120,
+     -390
+    ]
+   ]
+  },
+  {
+   "id": "w52",
+   "pts": [
+    [
+     -120,
+     -470
+    ],
+    [
+     -120,
+     -490
+    ]
+   ]
+  },
+  {
+   "id": "w54",
+   "pts": [
+    [
+     30,
+     -530
+    ],
+    [
+     30,
+     -510
+    ]
+   ]
+  },
+  {
+   "id": "w57",
+   "pts": [
+    [
+     30,
+     -590
+    ],
+    [
+     30,
+     -610
+    ]
+   ]
+  },
+  {
+   "id": "w59",
+   "pts": [
+    [
+     180,
+     -410
+    ],
+    [
+     180,
+     -390
+    ]
+   ]
+  },
+  {
+   "id": "w62",
+   "pts": [
+    [
+     180,
+     -470
+    ],
+    [
+     180,
+     -490
+    ]
+   ]
+  },
+  {
+   "id": "w64",
+   "pts": [
+    [
+     330,
+     -530
+    ],
+    [
+     330,
+     -510
+    ]
+   ]
+  },
+  {
+   "id": "w67",
+   "pts": [
+    [
+     330,
+     -590
+    ],
+    [
+     330,
+     -610
+    ]
+   ]
+  },
+  {
+   "id": "w69",
+   "pts": [
+    [
+     480,
+     -410
+    ],
+    [
+     480,
+     -390
+    ]
+   ]
+  },
+  {
+   "id": "w72",
+   "pts": [
+    [
+     480,
+     -470
+    ],
+    [
+     480,
+     -490
+    ]
+   ]
+  },
+  {
+   "id": "w73",
+   "pts": [
+    [
+     0,
+     110
+    ],
+    [
+     0,
+     130
+    ]
+   ]
+  },
+  {
+   "id": "w75",
+   "pts": [
+    [
+     -60,
+     -70
+    ],
+    [
+     -100,
+     -70
+    ]
+   ]
+  },
+  {
+   "id": "w77",
+   "pts": [
+    [
+     -60,
+     70
+    ],
+    [
+     -100,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "w79",
+   "pts": [
+    [
+     -60,
+     50
+    ],
+    [
+     -100,
+     50
+    ]
+   ]
+  },
+  {
+   "id": "w81",
+   "pts": [
+    [
+     -60,
+     30
+    ],
+    [
+     -100,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "w83",
+   "pts": [
+    [
+     -60,
+     10
+    ],
+    [
+     -100,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "w85",
+   "pts": [
+    [
+     -60,
+     -10
+    ],
+    [
+     -100,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "w87",
+   "pts": [
+    [
+     -60,
+     -30
+    ],
+    [
+     -100,
+     -30
+    ]
+   ]
+  },
+  {
+   "id": "w89",
+   "pts": [
+    [
+     -60,
+     -50
+    ],
+    [
+     -100,
+     -50
+    ]
+   ]
+  },
+  {
+   "id": "w91",
+   "pts": [
+    [
+     0,
+     -110
+    ],
+    [
+     0,
+     -130
+    ]
+   ]
+  },
+  {
+   "id": "w93",
+   "pts": [
+    [
+     0,
+     -130
+    ],
+    [
+     0,
+     -150
+    ]
+   ]
+  }
+ ],
+ "pins": [],
+ "labels": [
+  {
+   "id": "l3",
+   "text": "tp",
+   "x": 120,
+   "y": 70
+  },
+  {
+   "id": "l4",
+   "text": "tn",
+   "x": 120,
+   "y": 50
+  },
+  {
+   "id": "l14",
+   "text": "tn",
+   "x": 380,
+   "y": -150
+  },
+  {
+   "id": "l30",
+   "text": "vhalf",
+   "x": -460,
+   "y": 90
+  },
+  {
+   "id": "l35",
+   "text": "vtune",
+   "x": -360,
+   "y": 90
+  },
+  {
+   "id": "l40",
+   "text": "coarse[3]",
+   "x": -420,
+   "y": -390
+  },
+  {
+   "id": "l45",
+   "text": "coarse[2]",
+   "x": -270,
+   "y": -510
+  },
+  {
+   "id": "l50",
+   "text": "coarse[1]",
+   "x": -120,
+   "y": -390
+  },
+  {
+   "id": "l55",
+   "text": "coarse[0]",
+   "x": 30,
+   "y": -510
+  },
+  {
+   "id": "l60",
+   "text": "medium[2]",
+   "x": 180,
+   "y": -390
+  },
+  {
+   "id": "l65",
+   "text": "medium[1]",
+   "x": 330,
+   "y": -510
+  },
+  {
+   "id": "l70",
+   "text": "medium[0]",
+   "x": 480,
+   "y": -390
+  },
+  {
+   "id": "l74",
+   "text": "vhalf",
+   "x": 0,
+   "y": 130
+  },
+  {
+   "id": "l76",
+   "text": "vtune",
+   "x": -100,
+   "y": -70
+  },
+  {
+   "id": "l78",
+   "text": "coarse[3]",
+   "x": -100,
+   "y": 70
+  },
+  {
+   "id": "l80",
+   "text": "coarse[2]",
+   "x": -100,
+   "y": 50
+  },
+  {
+   "id": "l82",
+   "text": "coarse[1]",
+   "x": -100,
+   "y": 30
+  },
+  {
+   "id": "l84",
+   "text": "coarse[0]",
+   "x": -100,
+   "y": 10
+  },
+  {
+   "id": "l86",
+   "text": "medium[2]",
+   "x": -100,
+   "y": -10
+  },
+  {
+   "id": "l88",
+   "text": "medium[1]",
+   "x": -100,
+   "y": -30
+  },
+  {
+   "id": "l90",
+   "text": "medium[0]",
+   "x": -100,
+   "y": -50
+  },
+  {
+   "id": "l4l_la",
+   "text": "la_n",
+   "x": 640,
+   "y": 260
+  },
+  {
+   "id": "l4l_lb",
+   "text": "lb_n",
+   "x": 760,
+   "y": 260
+  },
+  {
+   "id": "l4l_ct",
+   "text": "vhalf",
+   "x": 700,
+   "y": 340
+  },
+  {
+   "id": "l4l_sub",
+   "text": "gnd!",
+   "x": 760,
+   "y": 340
+  },
+  {
+   "id": "l4rll1",
+   "text": "la_n",
+   "x": 900,
+   "y": 430
+  },
+  {
+   "id": "l4rll2",
+   "text": "la_m",
+   "x": 900,
+   "y": 370
+  },
+  {
+   "id": "l4rll4",
+   "text": "la_m",
+   "x": 1000,
+   "y": 430
+  },
+  {
+   "id": "l4rll5",
+   "text": "tp",
+   "x": 1000,
+   "y": 370
+  },
+  {
+   "id": "l4rll7",
+   "text": "lb_n",
+   "x": 900,
+   "y": 280
+  },
+  {
+   "id": "l4rll8",
+   "text": "lb_m",
+   "x": 900,
+   "y": 220
+  },
+  {
+   "id": "l4rll10",
+   "text": "lb_m",
+   "x": 1000,
+   "y": 280
+  },
+  {
+   "id": "l4rll11",
+   "text": "tn",
+   "x": 1000,
+   "y": 220
+  }
+ ],
+ "notes": [
+  {
+   "id": "n94",
+   "text": "tb_osc: tuning, start-up and corners (codes from cc = 0..15, mc = 0..7; vtune vt; vhalf vh)",
+   "x": -560,
+   "y": 260,
+   "size": 12
+  },
+  {
+   "id": "n95",
+   "text": "loads per side: 15f buffer input (CLp, CLn) and 290f layout allowance (CWp, CWn; it matches the extracted wiring capacitance at mid code)",
+   "x": -560,
+   "y": 240,
+   "size": 9
+  },
+  {
+   "id": "n96",
+   "text": "IK: start-up kick (current pulse ikick for 0.4 ns, out of tp into tn); single-ended outputs tp and tn are probed",
+   "x": -560,
+   "y": 225,
+   "size": 9
+  },
+  {
+   "id": "l4n",
+   "text": "tb_l4_osc: l4_osc_core (dco_osc without the coil, layout-bound in config / config_c) + dco_ind; no wiring allowance",
+   "x": -560,
+   "y": 240,
+   "size": 9
+  },
+  {
+   "id": "l4nrl",
+   "text": "tb_l4_osc_rl: lumped rail elements per side R = 0.0754 ohm, L = 34.7p H between the coil and the core",
+   "x": -560,
+   "y": 210,
+   "size": 9
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

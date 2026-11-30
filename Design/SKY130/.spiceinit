@@ -1,0 +1,8 @@
+* ngspice settings for this folder (sky130A): the same as ../../config/ngspice/sky130A/.spiceinit,
+* which SKY130 folders use as SPICE_USERINIT_DIR (the PDK's libs.tech/ngspice has no .spiceinit).
+* assert BSIM compatibility mode with "nf" vs. "W"
+set ngbehavior=hsa
+* "nomodcheck" speeds up loading time
+set ng_nomodcheck
+* sky130A uses behaviour resistor in models, make sure they add noise
+set enable_noisy_r

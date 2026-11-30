@@ -1,0 +1,109 @@
+{
+ "shapes": [
+  {
+   "id": "smx0hie4i0",
+   "t": "rect",
+   "b": [
+    -70,
+    -20,
+    70,
+    20
+   ]
+  },
+  {
+   "id": "smx0hie4i1",
+   "t": "line",
+   "pts": [
+    [
+     -90,
+     0
+    ],
+    [
+     -70,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "smx0hie4i2",
+   "t": "text",
+   "x": -66,
+   "y": 0,
+   "text": "p",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "smx0hie4i3",
+   "t": "line",
+   "pts": [
+    [
+     70,
+     0
+    ],
+    [
+     90,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "smx0hie4i4",
+   "t": "text",
+   "x": 66,
+   "y": 0,
+   "text": "n",
+   "size": 7,
+   "anchor": "end"
+  }
+ ],
+ "pins": [
+  {
+   "id": "pmx0hie4i5",
+   "name": "p",
+   "x": -90,
+   "y": 0,
+   "dir": "inout",
+   "side": "left"
+  },
+  {
+   "id": "pmx0hie4i6",
+   "name": "n",
+   "x": 90,
+   "y": 0,
+   "dir": "inout",
+   "side": "right"
+  }
+ ],
+ "labels": [
+  {
+   "id": "bmx0hie4i7",
+   "kind": "name",
+   "x": -70,
+   "y": 28,
+   "anchor": "start"
+  },
+  {
+   "id": "bmx0hie4i8",
+   "kind": "cell",
+   "x": 0,
+   "y": 0,
+   "anchor": "middle"
+  },
+  {
+   "id": "bmx0hie4i9",
+   "kind": "params",
+   "x": -70,
+   "y": -30,
+   "anchor": "start"
+  }
+ ],
+ "bbox": [
+  -90,
+  -20,
+  90,
+  20
+ ],
+ "type": "symbol",
+ "version": 1
+}

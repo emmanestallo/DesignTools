@@ -1,0 +1,88 @@
+/* Shared look of the simulation windows (waveform viewer, analysis window); loaded after base.css and app.css.
+   Primitives (all colours from the theme variables):
+   .sim-toolbar      32 px tool row (same metrics as .ed-toolbar): .tool icon buttons (.on = toggled, .disabled),
+                     .tool.txt short text buttons, .tsep separator, .tlabel caption, .tspacer flexible gap
+   .seg              segmented control, 2-4 <button>s, one .on; .seg.compact hides the text of buttons with an icon
+   .pill             small status/value badge; variants .ok .warn .err .info .muted; <span class="k"> key part
+   .kbd              key hint (F, Shift+F, Esc)
+   .num              tabular monospace number
+   .sim-table        dense data table: sticky header, th.num/td.num right-aligned numbers, tr:hover, tr.sel,
+                     tr.grp group rows, td.dim; add .zebra on the table for striped rows
+   .sim-panel-head   panel title row: .title, .grow spacer, .icon-btn actions at the right
+   .sim-empty        centred empty state: .icon, .title, .hint lines, .keys (rows of .kbd + text)
+   .sim-sample       line sample of a series (set border-top-color / -style / -width inline)
+*/
+.sim-toolbar { height: 32px; flex: none; display: flex; align-items: center; gap: 1px; padding: 0 6px; background: var(--editor); border-bottom: 1px solid var(--border); overflow: hidden; white-space: nowrap; }
+.sim-toolbar .tool { min-width: 28px; height: 26px; padding: 0; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 16px; color: var(--fg); opacity: 0.85; flex: none; }
+.sim-toolbar .tool:hover { background: var(--listHover); opacity: 1; }
+.sim-toolbar .tool.on { background: color-mix(in srgb, var(--accent) 35%, transparent); opacity: 1; outline: 1px solid var(--focusBorder); outline-offset: -1px; }
+.sim-toolbar .tool.disabled { opacity: 0.3; pointer-events: none; }
+.sim-toolbar .tool.txt { padding: 0 6px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; }
+.sim-toolbar .tool .codicon { font-size: 16px; }
+.sim-toolbar .tsep { width: 1px; height: 18px; background: var(--border); margin: 0 5px; flex: none; }
+.sim-toolbar .tlabel { font-size: 11px; color: var(--dimFG); margin: 0 4px 0 6px; flex: none; }
+.sim-toolbar .tspacer { flex: 1; min-width: 0; }
+.sim-toolbar .seg { margin: 0 2px; }
+
+.seg { height: 24px; flex: none; display: inline-flex; align-items: stretch; padding: 1px; gap: 1px; border-radius: 4px; background: var(--inputBG); border: 1px solid var(--inputBorder); }
+.seg button { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 3px; font-size: 12px; color: var(--dimFG); white-space: nowrap; transition: background-color 0.1s, color 0.1s; }
+.seg button .codicon { font-size: 14px; }
+.seg button:hover { color: var(--fg); }
+.seg button.on { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--fg); }
+.seg.compact button .lbl { display: none; }
+
+.pill { height: 18px; display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; border-radius: 4px; font: 11px "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums;
+  white-space: nowrap; color: var(--fg); background: color-mix(in srgb, var(--fg) 7%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent); flex: none; }
+.pill .k { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 600; color: var(--dimFG); }
+.pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+.pill.warn { background: color-mix(in srgb, var(--warning) 14%, transparent); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+.pill.err { background: color-mix(in srgb, var(--error) 14%, transparent); border-color: color-mix(in srgb, var(--error) 45%, transparent); }
+.pill.info { background: color-mix(in srgb, var(--info) 14%, transparent); border-color: color-mix(in srgb, var(--info) 45%, transparent); }
+.pill.muted { color: var(--dimFG); background: transparent; border-color: color-mix(in srgb, var(--fg) 12%, transparent); }
+
+.kbd { display: inline-flex; align-items: center; height: 18px; min-width: 18px; justify-content: center; padding: 0 5px; border-radius: 3px; font: 11px "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  color: var(--fg); background: color-mix(in srgb, var(--fg) 8%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-bottom-width: 2px; white-space: nowrap; }
+.num { font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+.sim-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.sim-table th { position: sticky; top: 0; z-index: 1; height: 24px; padding: 0 8px; text-align: left; font-weight: 600; font-size: 11px; color: var(--dimFG); background: var(--editor); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.sim-table td { height: 24px; padding: 0 8px; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+.sim-table th.num, .sim-table td.num { text-align: right; font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 11.5px; }
+.sim-table th.num { font-family: inherit; font-size: 11px; }
+.sim-table td.dim { color: var(--dimFG); }
+.sim-table.zebra tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--fg) 3%, transparent); }
+.sim-table tbody tr:hover td { background: var(--listHover); }
+.sim-table tbody tr.sel td { background: var(--listSelection); }
+.sim-table tr.grp td { height: 22px; font-size: 11px; font-weight: 600; color: var(--dimFG); background: color-mix(in srgb, var(--fg) 4%, var(--editor)); }
+
+.sim-panel-head { height: 30px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; font-size: 11px; background: var(--editor); border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+.sim-panel-head .title { font-weight: 700; letter-spacing: 0.04em; color: var(--fg); flex: none; }
+.sim-panel-head .grow { flex: 1; min-width: 0; }
+.sim-panel-head .icon-btn { flex: none; }
+
+.sim-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; color: var(--dimFG); text-align: center; pointer-events: none; }
+.sim-empty > * { pointer-events: auto; }
+.sim-empty .icon { font-size: 40px; opacity: 0.55; margin-bottom: 4px; }
+.sim-empty .title { font-size: 15px; color: var(--fg); }
+.sim-empty .hint { font-size: 12.5px; line-height: 1.5; max-width: 460px; }
+.sim-empty .keys { display: grid; grid-template-columns: auto auto; gap: 6px 12px; margin-top: 10px; font-size: 12px; text-align: left; align-items: center; }
+.sim-empty .keys > span:nth-child(odd) { justify-self: end; display: inline-flex; gap: 3px; }
+
+.sim-sample { display: inline-block; width: 16px; height: 0; border-top: 2px solid currentColor; flex: none; vertical-align: middle; }
+
+/* ---------------------------------------------------------------- Appended for the analysis window (shared primitives)
+   .switch           on/off toggle (<button role="switch">, .on = enabled, .disabled); the knob position carries the state
+   .progress         thin determinate bar: <div class="progress"><div class="fill" style="width:40%"></div></div>; .ok .err
+*/
+.switch { position: relative; width: 26px; height: 14px; flex: none; padding: 0; border-radius: 7px; background: color-mix(in srgb, var(--fg) 26%, transparent); transition: background-color 0.1s; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--editor); transition: transform 0.1s; }
+.switch:hover { background: color-mix(in srgb, var(--fg) 38%, transparent); }
+.switch.on { background: var(--accent); }
+.switch.on:hover { background: color-mix(in srgb, var(--accent) 85%, var(--fg)); }
+.switch.on::after { transform: translateX(12px); background: #FFFFFF; }
+.switch:focus-visible { outline: 1px solid var(--focusBorder); outline-offset: 2px; }
+.switch.disabled { opacity: 0.4; pointer-events: none; }
+.progress { position: relative; height: 4px; flex: none; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--fg) 14%, transparent); }
+.progress > .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); transition: width 0.12s; }
+.progress.ok > .fill { background: var(--success); }
+.progress.err > .fill { background: var(--error); }

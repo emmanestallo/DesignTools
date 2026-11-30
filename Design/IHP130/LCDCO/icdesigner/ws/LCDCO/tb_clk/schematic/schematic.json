@@ -1,0 +1,486 @@
+{
+ "instances": [
+  {
+   "id": "i0",
+   "name": "BUF",
+   "lib": "LCDCO",
+   "cell": "dco_buf",
+   "view": "symbol",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i1",
+   "name": "DIV",
+   "lib": "LCDCO",
+   "cell": "dco_div16",
+   "view": "symbol",
+   "x": 300,
+   "y": -100,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i22",
+   "name": "COP",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 600,
+   "y": 100,
+   "orient": "R0",
+   "params": {
+    "c": "50f",
+    "ic": ""
+   }
+  },
+  {
+   "id": "i24",
+   "name": "gCOP",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 600,
+   "y": 70,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i25",
+   "name": "CON",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 680,
+   "y": 100,
+   "orient": "R0",
+   "params": {
+    "c": "50f",
+    "ic": ""
+   }
+  },
+  {
+   "id": "i27",
+   "name": "gCON",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 680,
+   "y": 70,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i28",
+   "name": "CCLK",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 760,
+   "y": 100,
+   "orient": "R0",
+   "params": {
+    "c": "60f",
+    "ic": ""
+   }
+  },
+  {
+   "id": "i30",
+   "name": "gCCLK",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 760,
+   "y": 70,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i31",
+   "name": "VTP",
+   "lib": "analogLib",
+   "cell": "vsin",
+   "view": "symbol",
+   "x": -500,
+   "y": 200,
+   "orient": "R0",
+   "params": {
+    "vo": "0.6",
+    "va": "amp",
+    "freq": "fosc",
+    "td": "0",
+    "theta": "0",
+    "phase": "0",
+    "dc": "",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i33",
+   "name": "gVTP",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -500,
+   "y": 170,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i34",
+   "name": "VTN",
+   "lib": "analogLib",
+   "cell": "vsin",
+   "view": "symbol",
+   "x": -400,
+   "y": 200,
+   "orient": "R0",
+   "params": {
+    "vo": "0.6",
+    "va": "amp",
+    "freq": "fosc",
+    "td": "0",
+    "theta": "0",
+    "phase": "180",
+    "dc": "",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i36",
+   "name": "gVTN",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -400,
+   "y": 170,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i37",
+   "name": "VDD",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -300,
+   "y": 200,
+   "orient": "R0",
+   "params": {
+    "dc": "vdd",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i39",
+   "name": "gVDD",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -300,
+   "y": 170,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i40",
+   "name": "VDDD",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -200,
+   "y": 200,
+   "orient": "R0",
+   "params": {
+    "dc": "vdd",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i42",
+   "name": "gVDDD",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -200,
+   "y": 170,
+   "orient": "R0",
+   "params": {}
+  }
+ ],
+ "wires": [
+  {
+   "id": "w2",
+   "pts": [
+    [
+     -80,
+     30
+    ],
+    [
+     -140,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "w4",
+   "pts": [
+    [
+     -80,
+     -30
+    ],
+    [
+     -140,
+     -30
+    ]
+   ]
+  },
+  {
+   "id": "w6",
+   "pts": [
+    [
+     0,
+     80
+    ],
+    [
+     0,
+     110
+    ]
+   ]
+  },
+  {
+   "id": "w8",
+   "pts": [
+    [
+     0,
+     -80
+    ],
+    [
+     0,
+     -110
+    ]
+   ]
+  },
+  {
+   "id": "w10",
+   "pts": [
+    [
+     80,
+     30
+    ],
+    [
+     180,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "w12",
+   "pts": [
+    [
+     80,
+     -30
+    ],
+    [
+     140,
+     -30
+    ],
+    [
+     140,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "w14",
+   "pts": [
+    [
+     80,
+     0
+    ],
+    [
+     160,
+     0
+    ],
+    [
+     160,
+     -100
+    ],
+    [
+     230,
+     -100
+    ]
+   ]
+  },
+  {
+   "id": "w16",
+   "pts": [
+    [
+     300,
+     -40
+    ],
+    [
+     300,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "w18",
+   "pts": [
+    [
+     300,
+     -160
+    ],
+    [
+     300,
+     -190
+    ]
+   ]
+  },
+  {
+   "id": "w20",
+   "pts": [
+    [
+     370,
+     -100
+    ],
+    [
+     460,
+     -100
+    ]
+   ]
+  }
+ ],
+ "pins": [],
+ "labels": [
+  {
+   "id": "l3",
+   "text": "tp",
+   "x": -140,
+   "y": 30,
+   "anchor": "end"
+  },
+  {
+   "id": "l5",
+   "text": "tn",
+   "x": -140,
+   "y": -30,
+   "anchor": "end"
+  },
+  {
+   "id": "l7",
+   "text": "vdd",
+   "x": 0,
+   "y": 110
+  },
+  {
+   "id": "l9",
+   "text": "0",
+   "x": 0,
+   "y": -110
+  },
+  {
+   "id": "l11",
+   "text": "outp",
+   "x": 180,
+   "y": 30
+  },
+  {
+   "id": "l13",
+   "text": "outn",
+   "x": 140,
+   "y": -10
+  },
+  {
+   "id": "l15",
+   "text": "ck",
+   "x": 160,
+   "y": -100
+  },
+  {
+   "id": "l17",
+   "text": "dvdd",
+   "x": 300,
+   "y": -10
+  },
+  {
+   "id": "l19",
+   "text": "0",
+   "x": 300,
+   "y": -190
+  },
+  {
+   "id": "l21",
+   "text": "clk16",
+   "x": 460,
+   "y": -100
+  },
+  {
+   "id": "l23",
+   "text": "outp",
+   "x": 600,
+   "y": 130
+  },
+  {
+   "id": "l26",
+   "text": "outn",
+   "x": 680,
+   "y": 130
+  },
+  {
+   "id": "l29",
+   "text": "clk16",
+   "x": 760,
+   "y": 130
+  },
+  {
+   "id": "l32",
+   "text": "tp",
+   "x": -500,
+   "y": 230
+  },
+  {
+   "id": "l35",
+   "text": "tn",
+   "x": -400,
+   "y": 230
+  },
+  {
+   "id": "l38",
+   "text": "vdd",
+   "x": -300,
+   "y": 230
+  },
+  {
+   "id": "l41",
+   "text": "dvdd",
+   "x": -200,
+   "y": 230
+  }
+ ],
+ "notes": [
+  {
+   "id": "n43",
+   "text": "tb_clk: tank nodes tp, tn = 0.6 V +- amp sin(2 pi fosc t) -> dco_buf (50 fF on outp, outn) -> ck -> dco_div16 (60 fF on clk16)",
+   "x": -520,
+   "y": 320,
+   "size": 10
+  },
+  {
+   "id": "n44",
+   "text": "VDD: buffer supply (vdd); VDDD: divider supply (dvdd at the top level)",
+   "x": -520,
+   "y": 300,
+   "size": 9
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

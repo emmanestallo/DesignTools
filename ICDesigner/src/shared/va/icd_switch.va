@@ -1,0 +1,18 @@
+// analogLib sw on VACASK: a voltage-controlled switch without hysteresis (a stateless model cannot remember).
+// The conductance moves log-linearly from 1/roff to 1/ron as V(cp, cn) crosses vt; vh sets the width of the
+// transition (S-curve 0.5*(1 + tanh((V - vt)/vh)); at least 1 mV).
+`include "disciplines.vams"
+module icd_switch(p, m, cp, cn);
+    inout p, m; input cp, cn; electrical p, m, cp, cn;
+    parameter real vt   = 0.9;
+    parameter real vh   = 0.1;
+    parameter real ron  = 1.0 from (0:inf);
+    parameter real roff = 1e9 from (0:inf);
+    real w, x, g;
+    analog begin
+        w = max(abs(vh), 1e-3);
+        x = 0.5 * (1.0 + tanh((V(cp, cn) - vt) / w));
+        g = exp(-ln(roff) + (ln(roff) - ln(ron)) * x);
+        I(p, m) <+ g * V(p, m);
+    end
+endmodule

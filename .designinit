@@ -1,0 +1,110 @@
+# ------------------------------------------------------------------
+# PDK environment of this repository for the locally installed open-source tools.
+#
+# Tools: ~/eda/tools/<tool> (ngspice, xschem, magic, netgen; built from source)
+#        and klayout (Ubuntu package). PDKs: ~/eda/pdks (= PDK_ROOT).
+#        See INSTALL.md for versions and how to install or update them.
+#
+# The tool commands (xschem, magic, klayout, ngspice, netgen) are links in
+# ~/.local/bin to bin/osic, which sources this file and starts the tool with
+# the PDK of the folder it is started in:
+#   - in a folder with a .pdk file, or anywhere below it, that PDK:
+#       Design/SKY130  ->  sky130A
+#       Design/IHP130  ->  ihp-sg13g2
+#   - elsewhere in this repository: sky130A (OSICD_DEFAULT_PDK);
+#   - outside this repository: whatever the environment says (often no PDK).
+#
+# Optional: for a shell that follows the folder (PDK, PDKPATH, ... updated on
+# every cd, as in the IIC-OSIC-TOOLS container), add to ~/.bashrc:
+#     source <this repository>/.designinit
+# A manual `osicd_use_pdk <pdk> force` then stays in effect until you cd into
+# a folder with a different PDK.
+#
+# Variables it exports: PDK_ROOT (default ~/eda/pdks), PDK, PDKPATH,
+# SPICE_USERINIT_DIR, KLAYOUT_PATH, STD_CELL_LIBRARY.
+# bash only. Safe under `set -u`.
+# ------------------------------------------------------------------
+OSICD_ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)
+export PDK_ROOT=${PDK_ROOT:-$HOME/eda/pdks}
+OSICD_DEFAULT_PDK=${OSICD_DEFAULT_PDK:-sky130A}
+
+# osicd_pdk_for [dir]: the PDK for a folder: the nearest .pdk file at or above it
+# inside this repository, else the default PDK; nothing for a folder outside it.
+osicd_pdk_for() {
+    local d
+    d=$(cd "${1:-$PWD}" 2> /dev/null && pwd -P) || return 0
+    case "$d/" in "$OSICD_ROOT/"*) ;; *) return 0 ;; esac
+    while :; do
+        if [ -f "$d/.pdk" ]; then tr -d ' \t\r\n' < "$d/.pdk"; return 0; fi
+        [ "$d" = "$OSICD_ROOT" ] && break
+        d=$(dirname "$d")
+    done
+    echo "$OSICD_DEFAULT_PDK"
+}
+
+# folder with the ngspice user init file (.spiceinit) for a PDK
+__osicd_spiceinit_dir() {
+    case $1 in
+        # sky130 ships no .spiceinit; ngbehavior=hsa (W/nf handling) and enable_noisy_r
+        # (noise of its behavioural resistors) come from this repository's copy
+        sky130*) echo "$OSICD_ROOT/config/ngspice/sky130A" ;;
+        *)       echo "$PDK_ROOT/$1/libs.tech/ngspice" ;;
+    esac
+}
+
+# osicd_use_pdk <pdk> [force]: export the variables of a PDK.
+# With force, or when $PDK names another PDK, all of them are set. Otherwise the
+# ones already set are kept (e.g. a SPICE_USERINIT_DIR set by a script's config),
+# unless they point to a folder that does not exist.
+osicd_use_pdk() {
+    local pdk=${1:-} force=${2:-} kp
+    [ -n "$pdk" ] || return 0
+    if [ ! -d "$PDK_ROOT/$pdk" ]; then
+        echo "[WARN] .designinit: PDK '$pdk' not found in PDK_ROOT=$PDK_ROOT" >&2
+        return 1
+    fi
+    if [ -n "${PDK:-}" ] && [ "$PDK" != "$pdk" ]; then force=1; fi
+    export PDK=$pdk PDKPATH=$PDK_ROOT/$pdk
+    if [ -n "$force" ] || [ ! -d "${SPICE_USERINIT_DIR:-}" ]; then
+        SPICE_USERINIT_DIR=$(__osicd_spiceinit_dir "$pdk")
+        export SPICE_USERINIT_DIR
+    fi
+    if [ -n "$force" ] || [ -z "${STD_CELL_LIBRARY:-}" ]; then
+        case $pdk in
+            sky130*)    export STD_CELL_LIBRARY=sky130_fd_sc_hd ;;
+            ihp-sg13g2) export STD_CELL_LIBRARY=sg13g2_stdcell ;;
+            *)          unset STD_CELL_LIBRARY ;;
+        esac
+    fi
+    kp=${KLAYOUT_HOME:-$HOME/.klayout}:$PDKPATH/libs.tech/klayout
+    if [ -d "$PDKPATH/libs.tech/klayout/tech" ]; then kp=$kp:$PDKPATH/libs.tech/klayout/tech; fi
+    if [ -n "$force" ] || [ -z "${KLAYOUT_PATH:-}" ]; then
+        export KLAYOUT_PATH=$kp
+    else
+        case ":$KLAYOUT_PATH:" in
+            *":$PDKPATH/libs.tech/klayout:"*) ;;
+            *) export KLAYOUT_PATH=$KLAYOUT_PATH:$kp ;;
+        esac
+    fi
+    return 0
+}
+
+# interactive shells: follow the folder (only acts when the folder's PDK changes)
+__osicd_pdk_hook() {
+    local pdk
+    pdk=$(osicd_pdk_for "$PWD")
+    if [ "${__OSICD_PDK_CTX-none}" = "$pdk" ]; then return 0; fi
+    __OSICD_PDK_CTX=$pdk
+    # outside the repository, or already selected: leave it as it is
+    if [ -z "$pdk" ] || [ "$pdk" = "${PDK:-}" ]; then return 0; fi
+    if osicd_use_pdk "$pdk" force; then echo "[INFO] PDK: $PDK"; fi
+    return 0
+}
+
+case $- in
+    *i*) __osicd_pdk_hook
+         case ";${PROMPT_COMMAND:-};" in
+             *";__osicd_pdk_hook;"*) ;;
+             *) PROMPT_COMMAND="__osicd_pdk_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
+         esac ;;
+esac

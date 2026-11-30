@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use these tools in your work, please cite them as below."
+title: "DesignTools: open-source analog and digital IC design tools (ICDesigner and HDLTool)"
+type: software
+authors:
+  - family-names: Estallo
+    given-names: Emmanuel Jesus
+repository-code: "https://github.com/emmanestallo/DesignTools"
+license: MIT
+date-released: 2026-11-30

@@ -1,0 +1,11 @@
+// vaLib va_multiplier: four-quadrant multiplier (mixer): out = k*V(a)*V(b) + voff, behind rout.
+`include "disciplines.vams"
+module va_multiplier(a, b, out);
+    input a, b; output out; electrical a, b, out;
+    parameter real k    = 1.0;                  // gain (1/V)
+    parameter real voff = 0.0;                  // output offset (V)
+    parameter real rout = 1.0 from (0:inf);     // output resistance (ohm)
+    analog begin
+        I(out) <+ (V(out) - (k * V(a) * V(b) + voff)) / rout;
+    end
+endmodule

@@ -1,0 +1,135 @@
+{
+ "instances": [
+  {
+   "id": "i1",
+   "name": "L1",
+   "lib": "sg13g2_pr",
+   "cell": "inductor3",
+   "view": "symbol",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {
+    "w": "20u",
+    "s": "2.1u",
+    "d": "244u",
+    "nr_r": "2",
+    "l": "1.94n",
+    "r": "1.9",
+    "blockqrc": "1",
+    "subE": "0"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "id": "w_la",
+   "pts": [
+    [
+     0,
+     40
+    ],
+    [
+     0,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "w_lb",
+   "pts": [
+    [
+     0,
+     -40
+    ],
+    [
+     0,
+     -70
+    ]
+   ]
+  },
+  {
+   "id": "w_ct",
+   "pts": [
+    [
+     -30,
+     0
+    ],
+    [
+     -70,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w_sub",
+   "pts": [
+    [
+     20,
+     -40
+    ],
+    [
+     20,
+     -80
+    ],
+    [
+     60,
+     -80
+    ]
+   ]
+  }
+ ],
+ "pins": [
+  {
+   "id": "p_la",
+   "name": "la",
+   "dir": "inout",
+   "x": 0,
+   "y": 70,
+   "orient": "R0"
+  },
+  {
+   "id": "p_lb",
+   "name": "lb",
+   "dir": "inout",
+   "x": 0,
+   "y": -70,
+   "orient": "R0"
+  },
+  {
+   "id": "p_ct",
+   "name": "ct",
+   "dir": "inout",
+   "x": -70,
+   "y": 0,
+   "orient": "R0"
+  },
+  {
+   "id": "p_sub",
+   "name": "sub",
+   "dir": "inout",
+   "x": 60,
+   "y": -80,
+   "orient": "R0"
+  }
+ ],
+ "labels": [],
+ "notes": [
+  {
+   "id": "n1",
+   "text": "Tank inductor of the LCDCO: PDK inductor3, centre tap ct = supply (vhalf)",
+   "x": -120,
+   "y": 130,
+   "size": 9
+  },
+  {
+   "id": "n2",
+   "text": "l, r: first-order estimate (la-lb); the accurate model is the em_model view",
+   "x": -120,
+   "y": 112,
+   "size": 8
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

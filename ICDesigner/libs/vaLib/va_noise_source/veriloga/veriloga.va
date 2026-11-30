@@ -1,0 +1,14 @@
+// vaLib va_noise_source: noise voltage source between p and n (series, zero DC value): white density en^2
+// (V^2/Hz) plus 1/f^alpha noise with corner fcorner. It drives a VACASK transient-noise run and appears in the
+// small-signal noise analysis.
+`include "disciplines.vams"
+module va_noise_source(p, n);
+    inout p, n; electrical p, n;
+    parameter real en      = 1e-9 from [0:inf);   // white voltage noise (V/sqrt(Hz))
+    parameter real fcorner = 0.0  from [0:inf);   // 1/f corner (Hz); 0: none
+    parameter real alpha   = 1.0  from (0:2];     // flicker exponent
+    analog begin
+        V(p, n) <+ white_noise(en * en, "white");
+        V(p, n) <+ flicker_noise(en * en * fcorner, alpha, "flicker");
+    end
+endmodule

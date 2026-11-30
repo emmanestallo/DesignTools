@@ -1,0 +1,20 @@
+{
+ "top": {
+  "lib": "LCDCO",
+  "cell": "tb_l1_cbank",
+  "view": "schematic"
+ },
+ "viewList": [
+  "schematic",
+  "symbol"
+ ],
+ "cellBindings": {
+  "LCDCO/dco_cbank": "layout"
+ },
+ "instBindings": {},
+ "extraction": {
+  "parasitics": "c"
+ },
+ "type": "config",
+ "version": 1
+}

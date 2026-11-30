@@ -1,0 +1,25 @@
+// vaLib va_sine_source: sine generator (a crystal oscillator's output buffer, for example) with additive
+// output voltage noise.
+//
+//   out = vcm + amp*sin(2*pi*(freq*t + phase/360)) behind rout, with a noise current white_noise(en^2/rout^2) across
+//   rout: the open-circuit output noise is en (the Thevenin form of a buffer's output noise)
+// Near a zero crossing a voltage noise sigma_v is a timing jitter sigma_v/(2*pi*freq*amp). A sampler of tracking
+// time constant tau sees sigma_v^2 = en^2/(4*tau) per sample.
+`include "constants.vams"
+`include "disciplines.vams"
+module va_sine_source(out);
+    output out; electrical out;
+    parameter real freq  = 100e6 from (0:inf);   // frequency (Hz)
+    parameter real amp   = 0.4;                  // amplitude (V)
+    parameter real vcm   = 0.6;                  // offset (V)
+    parameter real phase = 0.0;                  // phase (degrees)
+    parameter real en    = 0.0   from [0:inf);   // output voltage noise (V/sqrt(Hz))
+    parameter real rout  = 1.0   from (0:inf);   // output resistance (ohm)
+    real ph;
+    analog begin
+        ph = freq * $abstime + phase / 360.0;
+        ph = ph - floor(ph);                     // modulo one cycle: precision over long runs
+        I(out) <+ (V(out) - (vcm + amp * sin(`M_TWO_PI * ph))) / rout;
+        I(out) <+ white_noise(en * en / (rout * rout), "en");
+    end
+endmodule

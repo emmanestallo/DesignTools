@@ -1,0 +1,189 @@
+{
+ "design": {
+  "lib": "LCDCO",
+  "cell": "tb_osc",
+  "view": "schematic"
+ },
+ "models": [
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerRES.lib",
+   "section": "res_typ",
+   "role": "res",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib",
+   "section": "cap_typ",
+   "role": "cap",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib",
+   "section": "hbt_typ",
+   "role": "hbt",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerDIO.lib",
+   "section": "dio_tt",
+   "role": "dio",
+   "enabled": true
+  }
+ ],
+ "corners": [
+  "tt",
+  "ss",
+  "ff"
+ ],
+ "temps": "-40 27 125",
+ "vars": [
+  {
+   "name": "cc",
+   "value": "15"
+  },
+  {
+   "name": "mc",
+   "value": "7"
+  },
+  {
+   "name": "vt",
+   "value": "0"
+  },
+  {
+   "name": "vh",
+   "value": "0.6"
+  },
+  {
+   "name": "ikick",
+   "value": "1m"
+  }
+ ],
+ "analyses": {
+  "op": {
+   "enabled": false
+  },
+  "tran": {
+   "enabled": true,
+   "stop": "50n",
+   "step": "1p",
+   "start": "",
+   "maxstep": "1p",
+   "uic": false,
+   "noisefmax": ""
+  },
+  "dc": {
+   "enabled": false,
+   "src": "",
+   "start": "0",
+   "stop": "1.2",
+   "step": "0.01"
+  },
+  "ac": {
+   "enabled": false,
+   "type": "dec",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  },
+  "noise": {
+   "enabled": false,
+   "out": "out",
+   "ref": "",
+   "src": "",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  }
+ },
+ "outputs": [
+  {
+   "name": "f",
+   "expr": "freq(clip(v(tp,tn), 25n, 50n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "vdiff_pk",
+   "expr": "ymax(clip(v(tp,tn), 25n, 50n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "vtp_max",
+   "expr": "ymax(clip(v(tp), 25n, 50n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "< 1.6"
+  },
+  {
+   "name": "vtp_min",
+   "expr": "ymin(clip(v(tp), 25n, 50n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "p_core",
+   "expr": "-average(clip(i(VH), 25n, 50n))*vh",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "< 3m"
+  },
+  {
+   "name": "t_start",
+   "expr": "cross(v(tp,tn), 0.9*ymax(clip(v(tp,tn), 25n, 50n)), 1, \"rise\")",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "t_c1",
+   "expr": "cross(v(tp,tn), 0, 170, \"rise\")",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "t_c2",
+   "expr": "cross(v(tp,tn), 0, 171, \"rise\")",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "vdiff",
+   "expr": "v(tp,tn)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  }
+ ],
+ "sweep": {
+  "var": "vh",
+  "values": "0.6"
+ },
+ "options": "method=trap",
+ "control": "",
+ "includes": [
+  "include/osc_save.inc"
+ ],
+ "annotateOp": false,
+ "parallel": 3,
+ "simulator": "ngspice",
+ "type": "ana",
+ "version": 1
+}

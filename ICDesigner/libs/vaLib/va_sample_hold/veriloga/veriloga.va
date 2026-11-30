@@ -1,0 +1,25 @@
+// vaLib va_sample_hold: track-and-hold. While V(clk) > vth a switch of resistance ron charges the hold
+// capacitor ch (internal node h) from the input; below vth it holds. The output buffers h (ideal, behind rout).
+// kT/C: the switch's thermal noise 4kT/ron on ch gives kT/ch on the held sample in a VACASK transient-noise run,
+// provided the noise bandwidth (noisefmax) and the time steps resolve the tracking time constant ron*ch.
+`include "constants.vams"
+`include "disciplines.vams"
+module va_sample_hold(in, clk, out);
+    input in, clk; output out; electrical in, clk, out;
+    electrical h;
+    parameter real ch    = 1e-12 from (0:inf);   // hold capacitor (F)
+    parameter real ron   = 100   from (0:inf);   // switch on resistance (ohm)
+    parameter real roff  = 1e12  from (0:inf);   // switch off resistance (ohm)
+    parameter real vth   = 0.6;                  // clock threshold (V): track above, hold below
+    parameter real vw    = 0.01  from (0:inf);   // clock transition width (V)
+    parameter real rout  = 1.0   from (0:inf);   // output resistance (ohm)
+    parameter integer noisy = 1  from [0:1];     // 1: thermal noise of the switch (kT/C)
+    real g;
+    analog begin
+        g = exp(-ln(roff) + (ln(roff) - ln(ron)) * 0.5 * (1.0 + tanh((V(clk) - vth) / vw)));
+        I(in, h) <+ g * V(in, h);
+        I(in, h) <+ white_noise(noisy * 4.0 * `P_K * $temperature * g, "thermal");
+        I(h) <+ ddt(ch * V(h));
+        I(out) <+ (V(out) - V(h)) / rout;
+    end
+endmodule

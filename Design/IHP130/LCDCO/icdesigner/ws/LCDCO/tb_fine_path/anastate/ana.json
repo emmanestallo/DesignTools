@@ -1,0 +1,160 @@
+{
+ "design": {
+  "lib": "LCDCO",
+  "cell": "tb_fine_path",
+  "view": "config"
+ },
+ "models": [
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerRES.lib",
+   "section": "res_typ",
+   "role": "res",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib",
+   "section": "cap_typ",
+   "role": "cap",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib",
+   "section": "hbt_typ",
+   "role": "hbt",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerDIO.lib",
+   "section": "dio_tt",
+   "role": "dio",
+   "enabled": true
+  }
+ ],
+ "corners": [],
+ "temps": "27",
+ "vars": [
+  {
+   "name": "vdd",
+   "value": "1.2"
+  },
+  {
+   "name": "fosc",
+   "value": "2400000000"
+  },
+  {
+   "name": "amp",
+   "value": "0"
+  },
+  {
+   "name": "fclk",
+   "value": "150000000"
+  },
+  {
+   "name": "ideal",
+   "value": "1"
+  },
+  {
+   "name": "icode",
+   "value": "31"
+  },
+  {
+   "name": "frac",
+   "value": "0"
+  },
+  {
+   "name": "en",
+   "value": "0"
+  },
+  {
+   "name": "trst",
+   "value": "1"
+  },
+  {
+   "name": "trstw",
+   "value": "50n"
+  }
+ ],
+ "analyses": {
+  "op": {
+   "enabled": false
+  },
+  "tran": {
+   "enabled": true,
+   "stop": "3.5u",
+   "step": "1n",
+   "start": "",
+   "maxstep": "1n",
+   "uic": false
+  },
+  "dc": {
+   "enabled": false,
+   "src": "",
+   "start": "0",
+   "stop": "1.2",
+   "step": "0.01"
+  },
+  "ac": {
+   "enabled": false,
+   "type": "dec",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  },
+  "noise": {
+   "enabled": false,
+   "out": "out",
+   "ref": "",
+   "src": "",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  }
+ },
+ "outputs": [
+  {
+   "name": "vtune_end",
+   "expr": "average(clip(v(vtune), 3.3u, 3.5u))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "vtune",
+   "expr": "v(vtune)",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  },
+  {
+   "name": "sel_lo0",
+   "expr": "v(sel_lo[0])",
+   "analysis": "tran",
+   "plot": true,
+   "spec": ""
+  }
+ ],
+ "sweep": {
+  "var": "icode",
+  "values": "0 31 63"
+ },
+ "options": "",
+ "control": "",
+ "includes": [],
+ "annotateOp": false,
+ "parallel": 3,
+ "simulator": "ngspice",
+ "type": "ana",
+ "version": 1
+}

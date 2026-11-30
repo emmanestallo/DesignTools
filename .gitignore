@@ -1,0 +1,16 @@
+# HDLTool: Windows installers (over 100 MB each, not tracked)
+HDLTool/windows/
+
+# HDLPhy results: hdlphy_run/<top>/ is rebuilt by the flow from the sources and hdlphy.json
+hdlphy_run/
+
+# run outputs of the example's digital block: run_sim.sh writes to Design/IHP130/LCDCO/.work/sim; the command-line
+# flow (hdlphy_flow.py run Design/IHP130/LCDCO/digital/hdlphy.json) writes into the folder of its configuration
+.work/
+Design/IHP130/LCDCO/digital/results/
+Design/IHP130/LCDCO/digital/reports/
+Design/IHP130/LCDCO/digital/logs/
+Design/IHP130/LCDCO/digital/tmp/
+
+# DRC and LVS results of the example workspace (rebuilt by Check > Run DRC / Run LVS; not exported)
+Design/IHP130/LCDCO/icdesigner/ws/verify/

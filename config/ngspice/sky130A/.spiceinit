@@ -1,0 +1,9 @@
+* ngspice user init for sky130A (SPICE_USERINIT_DIR for SKY130 folders, see ../../../.designinit).
+* The PDK's libs.tech/ngspice has no .spiceinit; these are the settings open_pdks and
+* IIC-OSIC-TOOLS (~/.spiceinit there) use for sky130A.
+* assert BSIM compatibility mode with "nf" vs. "W"
+set ngbehavior=hsa
+* "nomodcheck" speeds up loading time
+set ng_nomodcheck
+* sky130A uses behaviour resistor in models, make sure they add noise
+set enable_noisy_r

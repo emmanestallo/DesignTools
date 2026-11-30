@@ -1,0 +1,8 @@
+# xschem settings for this folder: pins the sky130A PDK, whatever $PDK says in the shell.
+# (Subfolders get the PDK from the osic launcher: the nearest .pdk file, see ../../.designinit.)
+if {![info exists env(PDK_ROOT)] || $env(PDK_ROOT) eq {}} {set env(PDK_ROOT) $env(HOME)/eda/pdks}
+set env(PDK) sky130A
+set env(PDKPATH) $env(PDK_ROOT)/sky130A
+# sky130A ships no .spiceinit: ngspice started from xschem reads ngbehavior=hsa etc. from here
+set env(SPICE_USERINIT_DIR) [file normalize [file dirname [file normalize [info script]]]/../../config/ngspice/sky130A]
+source $env(PDK_ROOT)/sky130A/libs.tech/xschem/xschemrc

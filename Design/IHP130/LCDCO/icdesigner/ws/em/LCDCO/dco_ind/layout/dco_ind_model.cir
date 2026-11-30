@@ -1,0 +1,36 @@
+* dco_ind: lumped model of an on-chip inductor fitted to EM S-parameters (ICDesigner)
+* terminals la, lb, ct, sub: centre-tapped winding, ends la (port 1) and lb (port 2), centre tap ct (port 3), all to the substrate sub
+* source: dco_ind.s3p
+* fit band 0 Hz to 15.71 GHz (315 points), skin sections 2; valid in this band only
+* |S model - S data| max 8.02e-3, rms 3.13e-3 over the fit band
+* L error max 0.83 % at 9.4 GHz, Q error max 5.5 % at 2.3 GHz (78.53 MHz to 9.424 GHz)
+* Rdc 1.373 Ohm (data 1.373), Ldc 1.909 nH (data 1.910), SRF 15.81 GHz (data 15.71 GHz)
+* differential: ct and sub at AC ground; common mode (a = b to ct): L error max 16 % at 100 MHz, R error max 30 %; coupling k = 0.7668
+* warning: skin section 2 has its corner at the upper limit (47.12 GHz, 3x the band end): inside the band it acts as a loss rising with f^2 (in a 1-port result typically the substrate loss)
+* warning: the common-mode inductance differs from the data by 16 % at 100 MHz
+* no coupling to other structures is modelled
+.subckt dco_ind la lb ct sub
+Rdca la n1 6.86509290097e-1
+L0a n1 n2 4.78421310614e-10
+Rs1a n2 n3 4.33604973886e-1
+Ls1a n2 n3 2.49478492245e-11
+Rs2a n3 ct 2.50105148071e+1
+Ls2a n3 ct 8.44802375853e-11
+Rs1b ct n4 4.33604973886e-1
+Ls1b ct n4 2.49478492245e-11
+Rs2b n4 n5 2.50105148071e+1
+Ls2b n4 n5 8.44802375853e-11
+L0b n5 n6 4.78421310614e-10
+Rdcb n6 lb 6.86509290097e-1
+Kab L0a L0b 7.66824525706e-1
+Cp la lb 5.26834348231e-14
+Cox1 la n7 2.01387769514e-14
+Rsub1 n7 sub 7.70967123011e+3
+Csub1 n7 sub 5.50912341082e-15
+Cox2 lb n8 2.15054844311e-14
+Rsub2 n8 sub 7.63966335893e+3
+Csub2 n8 sub 5.53764627684e-15
+Cox3 ct n9 7.28401083315e-14
+Rsub3 n9 sub 8.39730191404e+3
+Csub3 n9 sub 4.50338169115e-15
+.ends dco_ind

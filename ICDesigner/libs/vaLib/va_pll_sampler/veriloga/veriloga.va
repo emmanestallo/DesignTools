@@ -1,0 +1,63 @@
+// vaLib va_pll_sampler: reference-sampling phase detector with a built-in divide-by-n, driven by the VCO's
+// excess phase (va_vco ph). The divider edge is where the total phase fnom*t + V(ph) crosses k*n.
+//
+//   u = frac((fnom*t + V(ph))/n): position within the divider period (the edge at u = 1)
+//   master (node m, capacitor cs): tracks ref through ron while u is in [uon, 1 - delta); opens smoothly
+//     delta before the edge. kT/cs comes from the switch's thermal noise (4kT/ron) in a VACASK transient-noise
+//     run: while tracking, the time step is held at or below ron*cs/nsteps (kT/cs to about 2 % with nsteps = 20;
+//     the excess grows as the step approaches ron*cs).
+//   slave (node out, capacitor cs2, noiseless): copies m just after the edge and holds it for the period
+//     (the sample is held for the whole reference period: a zero-order hold). buffered = 1 (default): through a
+//     unity-gain buffer, no charge leaves the master. buffered = 0: the two capacitors share charge, so the slave
+//     takes lam*m + (1 - lam)*old, lam = cs/(cs + cs2): an IIR lam/(1 - (1 - lam) z^-1) in the loop.
+// delta is a fixed timing offset; a loop absorbs it as a static phase offset.
+// Operating point: m and out equal the reference voltage (no sample yet).
+`include "constants.vams"
+`include "disciplines.vams"
+module va_pll_sampler(ref, ph, out);
+    input ref, ph; output out; electrical ref, ph, out;
+    electrical m;
+    parameter real fnom  = 4e9   from (0:inf);   // reference frequency of the excess phase ph (Hz)
+    parameter real n     = 40    from (0:inf);   // division ratio
+    parameter real cs    = 1e-12 from (0:inf);   // sampling (master) capacitor (F): kT/cs
+    parameter real ron   = 100   from (0:inf);   // tracking switch resistance (ohm)
+    parameter real cs2   = 1e-12 from (0:inf);   // slave capacitor (F)
+    parameter real ron2  = 1     from (0:inf);   // slave copy resistance (ohm)
+    parameter real uon   = 0.9;                  // tracking starts at this fraction of the period
+    parameter real eon   = 0.01  from (0:inf);
+    parameter real delta = 1e-3  from (0:inf);   // the master opens delta (fraction of the period) before the edge
+    parameter real e1    = 5e-5  from (0:inf);   // opening width
+    parameter real w2a   = 2e-3;                 // slave window start
+    parameter real w2b   = 0.03;                 // slave window end
+    parameter real e2    = 2e-4  from (0:inf);
+    parameter real kstep = 0.35  from (0:1);     // time step toward the opening: kstep * time left ...
+    parameter real tmin  = 0.25e-12 from (0:inf);// ... but not below tmin
+    parameter integer noisy = 1  from [0:1];     // 1: thermal noise of the tracking switch (kT/cs)
+    parameter real nsteps = 20   from [1:inf);   // time steps per tracking time constant ron*cs
+    parameter integer buffered = 1 from [0:1];   // 1: buffered master-to-slave copy; 0: charge sharing
+    real q, u, w1, w2, fdiv, r, tau;
+    analog begin
+        q    = (fnom * $abstime + V(ph)) / n;
+        u    = q - floor(q);
+        fdiv = fnom / n;
+        tau  = ron * cs;
+        w1   = 0.25 * (1.0 + tanh((u - uon) / eon)) * (1.0 + tanh((1.0 - delta - u) / e1));
+        w2   = 0.25 * (1.0 + tanh((u - w2a) / e2)) * (1.0 + tanh((w2b - u) / e2));
+        if (analysis("static")) begin               // operating point: both capacitors hold the reference
+            I(m, ref) <+ V(m, ref) / ron;
+            I(out) <+ (V(out) - V(m)) / ron2;
+        end else begin
+            I(m) <+ ddt(cs * V(m));
+            I(m, ref) <+ w1 * V(m, ref) / ron;
+            I(m, ref) <+ white_noise(noisy * 4.0 * `P_K * $temperature * w1 / ron, "thermal");
+            I(out) <+ ddt(cs2 * V(out));
+            if (buffered) I(out) <+ w2 * (V(out) - V(m)) / ron2;    // buffered copy: m is only sensed
+            else I(out, m) <+ w2 * V(out, m) / ron2;                 // a switch between the capacitors
+        end
+        if (u > uon - 5.0 * eon) begin
+            r = (1.0 - delta - u) / fdiv;
+            if (r > 0.0) $bound_step(min(max(kstep * r, tmin), tau / nsteps));
+            else $bound_step(max(tmin, -r));
+        end
+    end
+endmodule

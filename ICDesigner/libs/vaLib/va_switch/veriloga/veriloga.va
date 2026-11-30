@@ -1,0 +1,22 @@
+// vaLib va_switch: voltage-controlled switch with thermal noise.
+//
+//   g = exp(ln(goff) + (ln(gon) - ln(goff)) * (1 + tanh((V(ctrl) - vth)/vw))/2),  gon = 1/ron, goff = 1/roff
+//   I(p, m) = g*V(p, m) + white_noise(4kT*g)          (the conductance's own thermal noise)
+// The switch is stateless; a capacitor it charges carries the state. Sampling a capacitor through it gives kT/C
+// in a VACASK transient-noise run when the noise bandwidth covers 1/(2 pi ron C).
+`include "constants.vams"
+`include "disciplines.vams"
+module va_switch(p, m, ctrl);
+    inout p, m; input ctrl; electrical p, m, ctrl;
+    parameter real ron   = 100   from (0:inf);   // on resistance (ohm)
+    parameter real roff  = 1e12  from (0:inf);   // off resistance (ohm)
+    parameter real vth   = 0.6;                  // control threshold (V)
+    parameter real vw    = 0.01  from (0:inf);   // transition width (V)
+    parameter integer noisy = 1  from [0:1];     // 1: thermal noise of the conductance
+    real g;
+    analog begin
+        g = exp(-ln(roff) + (ln(roff) - ln(ron)) * 0.5 * (1.0 + tanh((V(ctrl) - vth) / vw)));
+        I(p, m) <+ g * V(p, m);
+        I(p, m) <+ white_noise(noisy * 4.0 * `P_K * $temperature * g, "thermal");
+    end
+endmodule

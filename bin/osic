@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# ------------------------------------------------------------------
+# osic -- run a locally installed open-source EDA tool with the PDK of the
+#         current folder.
+#
+#   cd Design/IHP130/my_ota        # a project folder in this repository
+#   xschem              # = osic xschem (~/.local/bin/xschem and bin/xschem link here)
+#   magic  /  klayout -e  /  ngspice tb.spice  /  netgen -batch lvs ...
+#   osic                # a bash shell with this folder's PDK environment
+#   osic <command ...>  # any other command, e.g. osic python3 my_script.py
+#   osic --which        # the PDK and the tool programs this folder gets
+#
+# PDK: in this repository, the one of the nearest .pdk file at or above the
+# folder (Design/SKY130, Design/IHP130), sky130A elsewhere in it; see
+# ../.designinit. Outside the repository the tool runs with the environment as it is.
+# xschem and magic also get the PDK's xschemrc / magicrc when the folder has no
+# xschemrc / .magicrc of its own and none is given (--rcfile / -rcfile).
+#
+# Programs: $OSIC_TOOLS/<tool>/bin/<tool> (default ~/eda/tools; ngspice, xschem,
+# magic, netgen built from source), else the first one on PATH that is not a link
+# to an osic script (klayout: /usr/bin/klayout, Ubuntu package).
+# PDKs: $PDK_ROOT (default ~/eda/pdks). Setup and versions: ../INSTALL.md.
+# ------------------------------------------------------------------
+set -u
+
+SELF=$(readlink -f "${BASH_SOURCE[0]}")
+ROOT=$(cd "$(dirname "$SELF")/.." && pwd -P)
+TOOLS=${OSIC_TOOLS:-$HOME/eda/tools}
+
+die() { echo "osic: $*" >&2; exit 1; }
+
+# shellcheck source=../.designinit
+source "$ROOT/.designinit" || die "cannot read $ROOT/.designinit"
+
+# the program behind a tool name: our build, else PATH without the links to this script
+realtool() {
+    local t=$1 d
+    if [ -x "$TOOLS/$t/bin/$t" ]; then echo "$TOOLS/$t/bin/$t"; return 0; fi
+    IFS=: read -ra dirs <<< "$PATH"
+    for d in "${dirs[@]}"; do
+        [ -n "$d" ] && [ -f "$d/$t" ] && [ -x "$d/$t" ] || continue
+        # skip links to this launcher (or another copy of it, e.g. in a worktree)
+        [ "$(basename "$(readlink -f "$d/$t")")" = osic ] && continue
+        echo "$d/$t"; return 0
+    done
+    return 1
+}
+
+# was option $1 given among the remaining arguments?
+has_opt() { local o=$1 a; shift; for a in "$@"; do [ "$a" = "$o" ] && return 0; done; return 1; }
+
+# the tool: from the link name (xschem -> xschem), else the first argument
+tool=$(basename "$0")
+if [ "$tool" = osic ]; then
+    case "${1:-}" in
+        -h|--help)
+            sed -n '2,25p' "$SELF" | sed 's/^# \{0,1\}//'
+            exit 0 ;;
+        --which)
+            pdk=$(osicd_pdk_for "$PWD")
+            [ -n "$pdk" ] && osicd_use_pdk "$pdk"
+            echo "folder:   $PWD"
+            echo "PDK:      ${PDK:-(none)}${pdk:+ (from this folder)}"
+            echo "PDK_ROOT: $PDK_ROOT"
+            [ -n "${PDK:-}" ] && echo "SPICE_USERINIT_DIR: ${SPICE_USERINIT_DIR:-}"
+            for t in ngspice xschem magic netgen klayout; do
+                printf '%-8s  %s\n' "$t" "$(realtool "$t" || echo 'NOT FOUND')"
+            done
+            exit 0 ;;
+        "") tool=bash ;;
+        *)  tool=$1; shift ;;
+    esac
+fi
+
+# PDK environment: the folder's PDK in this repository; outside it, complete the
+# variables of $PDK if one is set
+pdk=$(osicd_pdk_for "$PWD")
+if [ -n "$pdk" ]; then
+    osicd_use_pdk "$pdk" || die "PDK '$pdk' (for $PWD) is not installed in $PDK_ROOT"
+elif [ -n "${PDK:-}" ]; then
+    osicd_use_pdk "$PDK" || true
+fi
+
+prog=$(realtool "$tool") || die "'$tool' not found (looked in $TOOLS/$tool/bin and on PATH)"
+
+pre=()
+if [ -n "${PDK:-}" ]; then
+    case $tool in
+        xschem)
+            rc=$PDK_ROOT/$PDK/libs.tech/xschem/xschemrc
+            if [ ! -f xschemrc ] && [ -f "$rc" ] && ! has_opt --rcfile "$@"; then pre=(--rcfile "$rc"); fi ;;
+        magic)
+            rc=$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc
+            if [ ! -f .magicrc ] && [ -f "$rc" ] && ! has_opt -rcfile "$@"; then pre=(-rcfile "$rc"); fi ;;
+    esac
+fi
+
+if [ -t 2 ] && [ "$tool" != bash ]; then echo "[osic] $tool (PDK=${PDK:-none})" >&2; fi
+exec "$prog" "${pre[@]}" "$@"

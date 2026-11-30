@@ -1,0 +1,366 @@
+{
+ "shapes": [
+  {
+   "id": "s0",
+   "t": "rect",
+   "b": [
+    -60,
+    -60,
+    60,
+    60
+   ]
+  },
+  {
+   "id": "s1",
+   "t": "line",
+   "pts": [
+    [
+     -80,
+     30
+    ],
+    [
+     -60,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "s2",
+   "t": "line",
+   "pts": [
+    [
+     -80,
+     -30
+    ],
+    [
+     -60,
+     -30
+    ]
+   ]
+  },
+  {
+   "id": "s3",
+   "t": "line",
+   "pts": [
+    [
+     80,
+     30
+    ],
+    [
+     60,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "s4",
+   "t": "line",
+   "pts": [
+    [
+     80,
+     -30
+    ],
+    [
+     60,
+     -30
+    ]
+   ]
+  },
+  {
+   "id": "s5",
+   "t": "line",
+   "pts": [
+    [
+     80,
+     0
+    ],
+    [
+     60,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "s6",
+   "t": "text",
+   "x": 56,
+   "y": 0,
+   "text": "ck",
+   "size": 7,
+   "anchor": "end"
+  },
+  {
+   "id": "s7",
+   "t": "line",
+   "pts": [
+    [
+     0,
+     80
+    ],
+    [
+     0,
+     60
+    ]
+   ]
+  },
+  {
+   "id": "s8",
+   "t": "text",
+   "x": 0,
+   "y": 52,
+   "text": "vdd",
+   "size": 6,
+   "anchor": "middle"
+  },
+  {
+   "id": "s9",
+   "t": "line",
+   "pts": [
+    [
+     0,
+     -80
+    ],
+    [
+     0,
+     -60
+    ]
+   ]
+  },
+  {
+   "id": "s10",
+   "t": "text",
+   "x": 0,
+   "y": -52,
+   "text": "vss",
+   "size": 6,
+   "anchor": "middle"
+  },
+  {
+   "id": "s11",
+   "t": "poly",
+   "pts": [
+    [
+     -24,
+     44
+    ],
+    [
+     -24,
+     16
+    ],
+    [
+     10,
+     30
+    ]
+   ],
+   "fill": false
+  },
+  {
+   "id": "s12",
+   "t": "circle",
+   "c": [
+    14,
+    30
+   ],
+   "r": 4,
+   "fill": false
+  },
+  {
+   "id": "s13",
+   "t": "poly",
+   "pts": [
+    [
+     -24,
+     -16
+    ],
+    [
+     -24,
+     -44
+    ],
+    [
+     10,
+     -30
+    ]
+   ],
+   "fill": false
+  },
+  {
+   "id": "s14",
+   "t": "circle",
+   "c": [
+    14,
+    -30
+   ],
+   "r": 4,
+   "fill": false
+  },
+  {
+   "id": "s15",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     30
+    ],
+    [
+     -24,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "s16",
+   "t": "line",
+   "pts": [
+    [
+     -60,
+     -30
+    ],
+    [
+     -24,
+     -30
+    ]
+   ]
+  },
+  {
+   "id": "s17",
+   "t": "line",
+   "pts": [
+    [
+     18,
+     30
+    ],
+    [
+     60,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "s18",
+   "t": "line",
+   "pts": [
+    [
+     18,
+     -30
+    ],
+    [
+     60,
+     -30
+    ]
+   ]
+  },
+  {
+   "id": "s19",
+   "t": "text",
+   "x": -56,
+   "y": 40,
+   "text": "tp",
+   "size": 6,
+   "anchor": "start"
+  },
+  {
+   "id": "s20",
+   "t": "text",
+   "x": -56,
+   "y": -20,
+   "text": "tn",
+   "size": 6,
+   "anchor": "start"
+  },
+  {
+   "id": "s21",
+   "t": "text",
+   "x": 56,
+   "y": 40,
+   "text": "outp",
+   "size": 6,
+   "anchor": "end"
+  },
+  {
+   "id": "s22",
+   "t": "text",
+   "x": 56,
+   "y": -20,
+   "text": "outn",
+   "size": 6,
+   "anchor": "end"
+  }
+ ],
+ "pins": [
+  {
+   "id": "p_tp",
+   "name": "tp",
+   "x": -80,
+   "y": 30,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p_tn",
+   "name": "tn",
+   "x": -80,
+   "y": -30,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p_outp",
+   "name": "outp",
+   "x": 80,
+   "y": 30,
+   "dir": "out",
+   "side": "right"
+  },
+  {
+   "id": "p_outn",
+   "name": "outn",
+   "x": 80,
+   "y": -30,
+   "dir": "out",
+   "side": "right"
+  },
+  {
+   "id": "p_ck",
+   "name": "ck",
+   "x": 80,
+   "y": 0,
+   "dir": "out",
+   "side": "right"
+  },
+  {
+   "id": "p_vdd",
+   "name": "vdd",
+   "x": 0,
+   "y": 80,
+   "dir": "inout",
+   "side": "top"
+  },
+  {
+   "id": "p_vss",
+   "name": "vss",
+   "x": 0,
+   "y": -80,
+   "dir": "inout",
+   "side": "bottom"
+  }
+ ],
+ "labels": [
+  {
+   "id": "b1",
+   "kind": "name",
+   "x": -60,
+   "y": 68,
+   "anchor": "start"
+  },
+  {
+   "id": "b2",
+   "kind": "cell",
+   "x": 0,
+   "y": -70,
+   "anchor": "middle",
+   "title": "dco_buf"
+  }
+ ],
+ "type": "symbol",
+ "version": 1
+}

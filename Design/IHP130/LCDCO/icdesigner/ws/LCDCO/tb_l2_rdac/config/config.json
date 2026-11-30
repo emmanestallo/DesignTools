@@ -1,0 +1,20 @@
+{
+ "top": {
+  "lib": "LCDCO",
+  "cell": "tb_l2_rdac",
+  "view": "schematic"
+ },
+ "viewList": [
+  "schematic",
+  "symbol"
+ ],
+ "cellBindings": {
+  "LCDCO/dco_rdac": "layout"
+ },
+ "instBindings": {},
+ "extraction": {
+  "parasitics": "none"
+ },
+ "type": "config",
+ "version": 1
+}

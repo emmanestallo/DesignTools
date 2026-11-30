@@ -1,0 +1,15 @@
+simulation/
+.icd_cache/
+# openEMS field data per excitation (large, rebuilt by a run)
+em/**/sim/
+em/**/model.gds
+# DRC, LVS and extraction run products (rebuilt by the checks); the result summaries (*.json) stay
+verify/**/*.lvsdb
+verify/**/*.lyrdb
+verify/**/*.gds
+verify/**/*.log
+verify/**/*.cir
+verify/**/*.spice
+verify/**/*.ext
+verify/**/*.mag
+verify/**/*.out

@@ -1,0 +1,56 @@
+{
+  "name": "icdesigner",
+  "productName": "ICDesigner",
+  "version": "1.0.0",
+  "description": "Custom IC design environment for SKY130 and IHP SG13G2: library manager, schematic, layout, DRC/LVS, ngspice analysis and waveforms",
+  "author": "Emman",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "build": "electron-builder --linux dir",
+    "package": "electron-builder --linux deb tar.gz"
+  },
+  "devDependencies": {
+    "electron": "44.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.emmanestallo.icdesigner",
+    "productName": "ICDesigner",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "flow",
+        "to": "flow"
+      },
+      {
+        "from": "libs",
+        "to": "libs"
+      },
+      {
+        "from": "src/shared/va",
+        "to": "src/shared/va"
+      }
+    ],
+    "linux": {
+      "executableName": "ic-designer",
+      "icon": "build/icon.png",
+      "category": "Development",
+      "synopsis": "Custom IC design: schematic, layout, DRC/LVS, ngspice analysis (SKY130, IHP SG13G2)",
+      "target": [
+        "dir"
+      ]
+    }
+  }
+}

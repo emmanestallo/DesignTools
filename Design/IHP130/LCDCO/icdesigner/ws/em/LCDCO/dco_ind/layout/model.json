@@ -1,0 +1,152 @@
+{
+ "version": 1,
+ "cell": "dco_ind",
+ "view": "em_model",
+ "source": "dco_ind.s3p",
+ "result": {
+  "stamp": "02491ad6",
+  "digest": "c50af869",
+  "snp": "dco_ind.s3p"
+ },
+ "options": {
+  "fmax": null,
+  "sections": 2,
+  "ctPort": 3
+ },
+ "files": {
+  "snp": "dco_ind_model.s3p",
+  "cir": "dco_ind_model.cir"
+ },
+ "terminals": [
+  "la",
+  "lb",
+  "ct",
+  "sub"
+ ],
+ "model": {
+  "kind": "ct3",
+  "z0": 50,
+  "fmax": 15706028512.730686,
+  "elements": {
+   "rdc": 1.373018580194923,
+   "l0": 1.6905730104257299e-9,
+   "skin": [
+    {
+     "r": 0.8672099477716549,
+     "l": 4.989569844900145e-11
+    },
+    {
+     "r": 50.021029614289326,
+     "l": 1.689604751705647e-10
+    }
+   ],
+   "cp": 5.268343482307807e-14,
+   "m": 3.6686519459908845e-10,
+   "shunt": [
+    {
+     "cox": 2.0138776951393767e-14,
+     "rsub": 7709.671230105356,
+     "csub": 5.5091234108189426e-15
+    },
+    {
+     "cox": 2.150548443110106e-14,
+     "rsub": 7639.663358927131,
+     "csub": 5.537646276836143e-15
+    },
+    {
+     "cox": 7.284010833152616e-14,
+     "rsub": 8397.301914041467,
+     "csub": 4.5033816911494026e-15
+    }
+   ]
+  },
+  "ports": {
+   "a": 1,
+   "b": 2,
+   "ct": 3
+  },
+  "terminals": {
+   "a": "la",
+   "b": "lb",
+   "ct": "ct",
+   "sub": "sub"
+  },
+  "report": {
+   "source": "dco_ind.s3p",
+   "sections": 2,
+   "iterations": 80,
+   "cost": {
+    "series": [
+     5.33216750714604,
+     0.34103216857872654,
+     0.1360841323051819
+    ],
+    "shunt": [
+     0.0010515522202504779,
+     0.001070621804972231,
+     0.0012645723472898438
+    ]
+   },
+   "sErrAssumed": 0.002,
+   "points": 315,
+   "sErrMax": 0.008020057360443365,
+   "sErrRms": 0.0031323499669010406,
+   "rdcData": 1.3734910846076087,
+   "rdcModel": 1.373018580194923,
+   "ldcData": 1.910382362728316e-9,
+   "ldcModel": 1.909429184045296e-9,
+   "srfData": 15706028512.730686,
+   "srfModel": 15807932227.84996,
+   "lErr": {
+    "max": 0.008281705592882061,
+    "at": 9400000000
+   },
+   "qErr": {
+    "max": 0.05515104554180131,
+    "at": 2300000000
+   },
+   "errBand": {
+    "fmin": 78530142.56365342,
+    "fmax": 9423617107.63841
+   },
+   "valid": {
+    "fmin": 0,
+    "fmax": 15706028512.730686
+   },
+   "ct3": {
+    "ports": {
+     "a": 1,
+     "b": 2,
+     "ct": 3
+    },
+    "ctRule": "given",
+    "k": 0.7668245257060762,
+    "m": 3.6686519459908845e-10,
+    "lcmErr": {
+     "max": 0.16189750330169797,
+     "at": 100000000
+    },
+    "rcmErr": {
+     "max": 0.2986151359316979,
+     "at": 5750000000
+    },
+    "asym": {
+     "halves": 0.000611310432537804,
+     "lac": 6.056834522810479e-10,
+     "lbc": 6.053133048053597e-10,
+     "cap": 0.014825883775773875,
+     "s": 0.001185855702689011
+    },
+    "reciprocity": 0.0012687999999999588,
+    "passivity": {
+     "min": -4.111824553125051e-17,
+     "at": 0
+    }
+   },
+   "warnings": [
+    "skin section 2 has its corner at the upper limit (47.12 GHz, 3× the band end): inside the band it acts as a loss rising with f² (in a 1-port result typically the substrate loss)",
+    "the common-mode inductance differs from the data by 16 % at 100 MHz"
+   ]
+  }
+ }
+}

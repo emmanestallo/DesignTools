@@ -1,0 +1,12 @@
+{
+ "dbu": 0.001,
+ "shapes": [],
+ "pins": [],
+ "instances": [],
+ "gds": "layout.gds",
+ "gdsTop": "l2_rud_pc",
+ "l2key": "{\"pcell\":\"rppd\",\"params\":{\"w\":\"2u\",\"l\":\"7.5u\",\"b\":\"0\",\"Calculate\":\"R\"},\"strip\":[[52,0]],\"remap\":[[[128,0],[5,0]]],\"stripTexts\":true,\"v\":2}",
+ "l2note": "dummy of the string resistor: the rppd PCell with its body poly on GatPoly instead of PolyRes (the rppd recognition layer of the LVS deck) and without HeatRes; same poly, pSD, SalBlock, EXTBlock, contacts; not a device for LVS",
+ "type": "layout",
+ "version": 1
+}

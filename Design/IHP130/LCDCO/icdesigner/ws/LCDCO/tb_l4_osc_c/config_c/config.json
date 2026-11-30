@@ -1,0 +1,25 @@
+{
+ "top": {
+  "lib": "LCDCO",
+  "cell": "tb_l4_osc_c",
+  "view": "schematic"
+ },
+ "viewList": [
+  "schematic",
+  "em_model",
+  "veriloga",
+  "verilog",
+  "symbol"
+ ],
+ "cellBindings": {
+  "LCDCO/l4_osc_novar": "layout",
+  "LCDCO/dco_ind": "em_model",
+  "LCDCO/dco_var": "schematic"
+ },
+ "instBindings": {},
+ "extraction": {
+  "parasitics": "c"
+ },
+ "type": "config",
+ "version": 1
+}

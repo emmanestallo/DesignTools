@@ -1,0 +1,51 @@
+// vaLib va_opamp: operational amplifier macromodel (circuit-tied: the dominant pole is the internal node x).
+//
+//   vd   = V(inp, inn) + vos
+//   noise: input-referred en (white) and 1/f corner fcorner, injected into the integrator node with the gain
+//          wp*a0/sr of the linear region (exact for small signals; no algebraic noise node)
+//   dx/dt = sr * tanh(wp*(a0*vd - x)/sr),  wp = 2*pi*gbw/a0          (single pole; slew rate sr)
+//          - (sr/1 mV) * (softplus(x - vhi - vmargin) - softplus(vlo - vmargin - x))   (clamp: no wind-up)
+//   out  = x through soft rails vlo..vhi (corner width vcorner), behind rout
+// Small signal: gain a0, pole gbw/a0, unity-gain frequency gbw. Large signal: slew rate sr, clean saturation.
+`include "constants.vams"
+`include "disciplines.vams"
+module va_opamp(inp, inn, out);
+    input inp, inn; output out; electrical inp, inn, out;
+    electrical x;
+    parameter real a0      = 1e4  from (0:inf);    // DC gain
+    parameter real gbw     = 10e6 from (0:inf);    // gain-bandwidth product (Hz)
+    parameter real sr      = 10e6 from (0:inf);    // slew rate (V/s)
+    parameter real vhi     = 1.2;                  // output high rail (V)
+    parameter real vlo     = 0.0;                  // output low rail (V)
+    parameter real vcorner = 0.02 from (0:inf);    // rail corner width (V)
+    parameter real vmargin = 0.2 from (0:inf);     // the internal node is clamped this far beyond the rails (V)
+    parameter real rout    = 100 from (0:inf);     // output resistance (ohm)
+    parameter real vos     = 0.0;                  // input offset (V)
+    parameter real en      = 0.0 from [0:inf);     // input-referred white noise (V/sqrt(Hz))
+    parameter real fcorner = 0.0 from [0:inf);     // 1/f noise corner (Hz); 0: none
+
+    // smooth max(u, 0) of corner width w (overflow-safe softplus)
+    analog function real sp;
+        input u, w; real u, w;
+        begin
+            if (u / w > 30.0) sp = u;
+            else if (u / w < -30.0) sp = w * exp(u / w);
+            else sp = w * ln(1.0 + exp(u / w));
+        end
+    endfunction
+
+    real vd, wp, lo, hi;
+    analog begin
+        vd  = V(inp, inn) + vos;
+        lo  = vlo - vmargin;
+        hi  = vhi + vmargin;
+        wp  = `M_TWO_PI * gbw / a0;
+        // the node equation divided by sr (O(1) residuals for the solver): (1/sr) dx/dt = tanh(...) - clamp
+        I(x) <+ ddt(V(x) / sr);
+        I(x) <+ -tanh(wp * (a0 * vd - V(x)) / sr);
+        I(x) <+ (sp(V(x) - hi, vcorner) - sp(lo - V(x), vcorner)) / 1e-3;
+        I(x) <+ white_noise(pow(wp * a0 * en / sr, 2), "en");
+        I(x) <+ flicker_noise(pow(wp * a0 * en / sr, 2) * fcorner, 1.0, "flicker");
+        I(out) <+ (V(out) - (vlo + sp(V(x) - vlo, vcorner) - sp(V(x) - vhi, vcorner))) / rout;
+    end
+endmodule

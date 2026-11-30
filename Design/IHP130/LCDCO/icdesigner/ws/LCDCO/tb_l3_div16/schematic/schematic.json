@@ -1,0 +1,216 @@
+{
+ "instances": [
+  {
+   "id": "i0",
+   "name": "DIV",
+   "lib": "LCDCO",
+   "cell": "dco_div16",
+   "view": "symbol",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i9",
+   "name": "CCLK",
+   "lib": "analogLib",
+   "cell": "cap",
+   "view": "symbol",
+   "x": 160,
+   "y": -60,
+   "orient": "R0",
+   "params": {
+    "c": "60f",
+    "ic": ""
+   }
+  },
+  {
+   "id": "i11",
+   "name": "gc",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 160,
+   "y": -90,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i12",
+   "name": "VCK",
+   "lib": "analogLib",
+   "cell": "vpulse",
+   "view": "symbol",
+   "x": -260,
+   "y": 0,
+   "orient": "R0",
+   "params": {
+    "v1": "0",
+    "v2": "vdd",
+    "td": "0",
+    "tr": "25p",
+    "tf": "25p",
+    "pw": "{0.5/fck-25e-12}",
+    "per": "{1/fck}",
+    "dc": "",
+    "acm": "0"
+   }
+  },
+  {
+   "id": "i14",
+   "name": "g1",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -260,
+   "y": -30,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i15",
+   "name": "VDD",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -360,
+   "y": 0,
+   "orient": "R0",
+   "params": {
+    "dc": "vdd",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i17",
+   "name": "g2",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -360,
+   "y": -30,
+   "orient": "R0",
+   "params": {}
+  }
+ ],
+ "wires": [
+  {
+   "id": "w1",
+   "pts": [
+    [
+     -70,
+     0
+    ],
+    [
+     -130,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w3",
+   "pts": [
+    [
+     0,
+     60
+    ],
+    [
+     0,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "w5",
+   "pts": [
+    [
+     0,
+     -60
+    ],
+    [
+     0,
+     -90
+    ]
+   ]
+  },
+  {
+   "id": "w7",
+   "pts": [
+    [
+     70,
+     0
+    ],
+    [
+     160,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w10",
+   "pts": [
+    [
+     160,
+     -30
+    ],
+    [
+     160,
+     0
+    ]
+   ]
+  }
+ ],
+ "pins": [],
+ "labels": [
+  {
+   "id": "l2",
+   "text": "ck",
+   "x": -130,
+   "y": 0,
+   "anchor": "end"
+  },
+  {
+   "id": "l4",
+   "text": "vdd",
+   "x": 0,
+   "y": 90
+  },
+  {
+   "id": "l6",
+   "text": "0",
+   "x": 0,
+   "y": -90
+  },
+  {
+   "id": "l8",
+   "text": "clk16",
+   "x": 160,
+   "y": 0
+  },
+  {
+   "id": "l13",
+   "text": "ck",
+   "x": -260,
+   "y": 30
+  },
+  {
+   "id": "l16",
+   "text": "vdd",
+   "x": -360,
+   "y": 30
+  }
+ ],
+ "notes": [
+  {
+   "id": "n18",
+   "text": "tb_div16: dco_div16 clocked by an ideal pulse at fck; start-up from the initial states in div16_ic.inc (variable st)",
+   "x": -380,
+   "y": 120,
+   "size": 10
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

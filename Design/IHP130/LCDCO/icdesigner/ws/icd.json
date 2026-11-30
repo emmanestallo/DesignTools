@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "libraries": [
+  {
+   "name": "LCDCO",
+   "path": "LCDCO"
+  }
+ ]
+}

@@ -1,0 +1,244 @@
+{
+ "design": {
+  "lib": "LCDCO",
+  "cell": "tb_lcdco",
+  "view": "config"
+ },
+ "models": [
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerRES.lib",
+   "section": "res_typ",
+   "role": "res",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib",
+   "section": "cap_typ",
+   "role": "cap",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib",
+   "section": "hbt_typ",
+   "role": "hbt",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerDIO.lib",
+   "section": "dio_tt",
+   "role": "dio",
+   "enabled": true
+  }
+ ],
+ "corners": [],
+ "temps": "27",
+ "vars": [
+  {
+   "name": "vdd",
+   "value": "1.2"
+  },
+  {
+   "name": "vh",
+   "value": "0.6"
+  },
+  {
+   "name": "cc",
+   "value": "8"
+  },
+  {
+   "name": "mc",
+   "value": "4"
+  },
+  {
+   "name": "icode",
+   "value": "32"
+  },
+  {
+   "name": "frac",
+   "value": "0"
+  },
+  {
+   "name": "en",
+   "value": "0"
+  },
+  {
+   "name": "trst",
+   "value": "1n"
+  },
+  {
+   "name": "ikick",
+   "value": "1m"
+  }
+ ],
+ "analyses": {
+  "op": {
+   "enabled": false
+  },
+  "tran": {
+   "enabled": true,
+   "stop": "260n",
+   "step": "1p",
+   "start": "",
+   "maxstep": "5p",
+   "uic": false,
+   "noisefmax": ""
+  },
+  "dc": {
+   "enabled": false,
+   "src": "",
+   "start": "0",
+   "stop": "1.2",
+   "step": "0.01"
+  },
+  "ac": {
+   "enabled": false,
+   "type": "dec",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  },
+  "noise": {
+   "enabled": false,
+   "out": "out",
+   "ref": "",
+   "src": "",
+   "points": "20",
+   "fstart": "1",
+   "fstop": "10g"
+  }
+ },
+ "outputs": [
+  {
+   "name": "f_osc",
+   "expr": "freq(clip(v(xdut.tp,xdut.tn), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "ratio",
+   "expr": "freq(clip(v(xdut.tp,xdut.tn), 1.3e-7, 260n))/freq(clip(v(clk16), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "15.999 16.001"
+  },
+  {
+   "name": "vtp_max",
+   "expr": "ymax(clip(v(xdut.tp), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "< 1.6"
+  },
+  {
+   "name": "vtp_min",
+   "expr": "ymin(clip(v(xdut.tp), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "vtn_max",
+   "expr": "ymax(clip(v(xdut.tn), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": "< 1.6"
+  },
+  {
+   "name": "vtn_min",
+   "expr": "ymin(clip(v(xdut.tn), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "outp_min",
+   "expr": "ymin(clip(v(outp), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "outp_max",
+   "expr": "ymax(clip(v(outp), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "duty_outp",
+   "expr": "average(clip(v(outp), 1.3e-7, 260n))/vdd",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "duty_outn",
+   "expr": "average(clip(v(outn), 1.3e-7, 260n))/vdd",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "vtune",
+   "expr": "average(clip(v(xdut.vtune), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "i_vhalf",
+   "expr": "-average(clip(i(VH), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "i_vdd",
+   "expr": "-average(clip(i(VDD), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "i_dvdd",
+   "expr": "-average(clip(i(VDDD), 1.3e-7, 260n))",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "p_total",
+   "expr": "-average(clip(i(VH), 1.3e-7, 260n))*vh-average(clip(i(VDD), 1.3e-7, 260n))*vdd-average(clip(i(VDDD), 1.3e-7, 260n))*vdd",
+   "analysis": "tran",
+   "plot": false,
+   "spec": ""
+  }
+ ],
+ "sweep": {
+  "var": "icode",
+  "values": "0 32 63"
+ },
+ "options": "method=trap",
+ "control": "",
+ "includes": [
+  "include/top_kick.inc",
+  "include/top_ic.inc"
+ ],
+ "annotateOp": false,
+ "parallel": 2,
+ "simulator": "ngspice",
+ "type": "ana",
+ "version": 1
+}

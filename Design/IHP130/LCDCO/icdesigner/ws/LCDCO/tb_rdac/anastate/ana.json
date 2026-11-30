@@ -1,0 +1,136 @@
+{
+ "design": {
+  "lib": "LCDCO",
+  "cell": "tb_rdac",
+  "view": "schematic"
+ },
+ "models": [
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib",
+   "section": "mos_tt",
+   "role": "mos",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerRES.lib",
+   "section": "res_typ",
+   "role": "res",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib",
+   "section": "cap_typ",
+   "role": "cap",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib",
+   "section": "hbt_typ",
+   "role": "hbt",
+   "enabled": true
+  },
+  {
+   "file": "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerDIO.lib",
+   "section": "dio_tt",
+   "role": "dio",
+   "enabled": true
+  }
+ ],
+ "corners": [],
+ "temps": "27",
+ "vars": [
+  {
+   "name": "vdd",
+   "value": "1.2"
+  },
+  {
+   "name": "codeA",
+   "value": "0"
+  },
+  {
+   "name": "codeB",
+   "value": "0"
+  },
+  {
+   "name": "tstep",
+   "value": "1"
+  }
+ ],
+ "analyses": {
+  "op": {
+   "enabled": true
+  },
+  "tran": {
+   "enabled": false,
+   "stop": "2.2u",
+   "step": "0.5n",
+   "start": "",
+   "maxstep": "0.5n",
+   "uic": false
+  },
+  "dc": {
+   "enabled": false,
+   "src": "",
+   "start": "0",
+   "stop": "1.2",
+   "step": "0.01"
+  },
+  "ac": {
+   "enabled": false,
+   "type": "dec",
+   "points": "10",
+   "fstart": "1k",
+   "fstop": "100meg"
+  },
+  "noise": {
+   "enabled": false,
+   "out": "vtune",
+   "ref": "",
+   "src": "IZ",
+   "points": "10",
+   "fstart": "1k",
+   "fstop": "100meg"
+  }
+ },
+ "outputs": [
+  {
+   "name": "vtune",
+   "expr": "v(vtune)",
+   "analysis": "op",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "vmux",
+   "expr": "v(xdac.vmux)",
+   "analysis": "op",
+   "plot": false,
+   "spec": ""
+  },
+  {
+   "name": "idd",
+   "expr": "-i(VDD)",
+   "analysis": "op",
+   "plot": false,
+   "spec": ""
+  }
+ ],
+ "sweep": {
+  "var": "codeA",
+  "values": "0:1:63"
+ },
+ "options": "",
+ "control": "",
+ "includes": [],
+ "annotateOp": false,
+ "parallel": 4,
+ "simulator": "ngspice",
+ "type": "ana",
+ "version": 1
+}

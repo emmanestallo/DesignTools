@@ -1,0 +1,366 @@
+{
+ "instances": [
+  {
+   "id": "i0",
+   "name": "XB",
+   "lib": "LCDCO",
+   "cell": "dco_cbank",
+   "view": "symbol",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i12",
+   "name": "VTP",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -600,
+   "y": 300,
+   "orient": "R0",
+   "params": {
+    "dc": "0.6",
+    "acm": "0.5",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i15",
+   "name": "VTN",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -400,
+   "y": 300,
+   "orient": "R0",
+   "params": {
+    "dc": "0.6",
+    "acm": "0.5",
+    "acp": "180"
+   }
+  },
+  {
+   "id": "i18",
+   "name": "VH",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -200,
+   "y": 300,
+   "orient": "R0",
+   "params": {
+    "dc": "0.6",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i21",
+   "name": "VC3",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -600,
+   "y": -400,
+   "orient": "R0",
+   "params": {
+    "dc": "c3",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i24",
+   "name": "VC2",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -400,
+   "y": -400,
+   "orient": "R0",
+   "params": {
+    "dc": "c2",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i27",
+   "name": "VC1",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -200,
+   "y": -400,
+   "orient": "R0",
+   "params": {
+    "dc": "c1",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i30",
+   "name": "VC0",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 0,
+   "y": -400,
+   "orient": "R0",
+   "params": {
+    "dc": "c0",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i33",
+   "name": "VM2",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 200,
+   "y": -400,
+   "orient": "R0",
+   "params": {
+    "dc": "m2",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i36",
+   "name": "VM1",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 400,
+   "y": -400,
+   "orient": "R0",
+   "params": {
+    "dc": "m1",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i39",
+   "name": "VM0",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 600,
+   "y": -400,
+   "orient": "R0",
+   "params": {
+    "dc": "m0",
+    "acm": "0",
+    "acp": "0"
+   }
+  }
+ ],
+ "wires": [],
+ "pins": [],
+ "labels": [
+  {
+   "id": "l1",
+   "text": "tp",
+   "x": -160,
+   "y": 0
+  },
+  {
+   "id": "l2",
+   "text": "tn",
+   "x": 160,
+   "y": 0
+  },
+  {
+   "id": "l3",
+   "text": "vhalf",
+   "x": -110,
+   "y": 60
+  },
+  {
+   "id": "l4",
+   "text": "gnd!",
+   "x": 110,
+   "y": 60
+  },
+  {
+   "id": "l5",
+   "text": "coarse[3]",
+   "x": -90,
+   "y": -60
+  },
+  {
+   "id": "l6",
+   "text": "coarse[2]",
+   "x": -70,
+   "y": -60
+  },
+  {
+   "id": "l7",
+   "text": "coarse[1]",
+   "x": -50,
+   "y": -60
+  },
+  {
+   "id": "l8",
+   "text": "coarse[0]",
+   "x": -30,
+   "y": -60
+  },
+  {
+   "id": "l9",
+   "text": "medium[2]",
+   "x": -10,
+   "y": -60
+  },
+  {
+   "id": "l10",
+   "text": "medium[1]",
+   "x": 10,
+   "y": -60
+  },
+  {
+   "id": "l11",
+   "text": "medium[0]",
+   "x": 30,
+   "y": -60
+  },
+  {
+   "id": "l13",
+   "text": "tp",
+   "x": -600,
+   "y": 330
+  },
+  {
+   "id": "l14",
+   "text": "gnd!",
+   "x": -600,
+   "y": 270
+  },
+  {
+   "id": "l16",
+   "text": "tn",
+   "x": -400,
+   "y": 330
+  },
+  {
+   "id": "l17",
+   "text": "gnd!",
+   "x": -400,
+   "y": 270
+  },
+  {
+   "id": "l19",
+   "text": "vhalf",
+   "x": -200,
+   "y": 330
+  },
+  {
+   "id": "l20",
+   "text": "gnd!",
+   "x": -200,
+   "y": 270
+  },
+  {
+   "id": "l22",
+   "text": "coarse[3]",
+   "x": -600,
+   "y": -370
+  },
+  {
+   "id": "l23",
+   "text": "gnd!",
+   "x": -600,
+   "y": -430
+  },
+  {
+   "id": "l25",
+   "text": "coarse[2]",
+   "x": -400,
+   "y": -370
+  },
+  {
+   "id": "l26",
+   "text": "gnd!",
+   "x": -400,
+   "y": -430
+  },
+  {
+   "id": "l28",
+   "text": "coarse[1]",
+   "x": -200,
+   "y": -370
+  },
+  {
+   "id": "l29",
+   "text": "gnd!",
+   "x": -200,
+   "y": -430
+  },
+  {
+   "id": "l31",
+   "text": "coarse[0]",
+   "x": 0,
+   "y": -370
+  },
+  {
+   "id": "l32",
+   "text": "gnd!",
+   "x": 0,
+   "y": -430
+  },
+  {
+   "id": "l34",
+   "text": "medium[2]",
+   "x": 200,
+   "y": -370
+  },
+  {
+   "id": "l35",
+   "text": "gnd!",
+   "x": 200,
+   "y": -430
+  },
+  {
+   "id": "l37",
+   "text": "medium[1]",
+   "x": 400,
+   "y": -370
+  },
+  {
+   "id": "l38",
+   "text": "gnd!",
+   "x": 400,
+   "y": -430
+  },
+  {
+   "id": "l40",
+   "text": "medium[0]",
+   "x": 600,
+   "y": -370
+  },
+  {
+   "id": "l41",
+   "text": "gnd!",
+   "x": 600,
+   "y": -430
+  }
+ ],
+ "notes": [
+  {
+   "id": "n1",
+   "text": "tb_l1_cbank: C(tp,tn) of dco_cbank at 2.4 GHz, tp/tn at 0.6 V DC +/-0.5 V AC; bits c3..c0, m2..m0 (0/1)",
+   "x": -600,
+   "y": 500,
+   "size": 9
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

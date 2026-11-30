@@ -1,0 +1,321 @@
+{
+ "instances": [
+  {
+   "id": "i0",
+   "name": "SW",
+   "lib": "LCDCO",
+   "cell": "dco_rdac_sw",
+   "view": "symbol",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i17",
+   "name": "VA",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -100,
+   "y": -80,
+   "orient": "R0",
+   "params": {
+    "dc": "0.6",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i19",
+   "name": "g1",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -100,
+   "y": -110,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i20",
+   "name": "VX",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": 100,
+   "y": -80,
+   "orient": "R0",
+   "params": {
+    "dc": "1m",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i23",
+   "name": "E1",
+   "lib": "analogLib",
+   "cell": "vcvs",
+   "view": "symbol",
+   "x": 220,
+   "y": -160,
+   "orient": "R0",
+   "params": {
+    "gain": "1"
+   }
+  },
+  {
+   "id": "i25",
+   "name": "g2",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 240,
+   "y": -190,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i27",
+   "name": "g3",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": 200,
+   "y": -190,
+   "orient": "R0",
+   "params": {}
+  },
+  {
+   "id": "i28",
+   "name": "VDD",
+   "lib": "analogLib",
+   "cell": "vdc",
+   "view": "symbol",
+   "x": -260,
+   "y": -80,
+   "orient": "R0",
+   "params": {
+    "dc": "vdd",
+    "acm": "0",
+    "acp": "0"
+   }
+  },
+  {
+   "id": "i30",
+   "name": "g4",
+   "lib": "analogLib",
+   "cell": "gnd",
+   "view": "symbol",
+   "x": -260,
+   "y": -110,
+   "orient": "R0",
+   "params": {}
+  }
+ ],
+ "wires": [
+  {
+   "id": "w1",
+   "pts": [
+    [
+     -40,
+     40
+    ],
+    [
+     -40,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "w3",
+   "pts": [
+    [
+     0,
+     40
+    ],
+    [
+     0,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "w5",
+   "pts": [
+    [
+     40,
+     40
+    ],
+    [
+     40,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "w7",
+   "pts": [
+    [
+     -40,
+     -40
+    ],
+    [
+     -40,
+     -70
+    ]
+   ]
+  },
+  {
+   "id": "w9",
+   "pts": [
+    [
+     0,
+     -40
+    ],
+    [
+     0,
+     -90
+    ]
+   ]
+  },
+  {
+   "id": "w11",
+   "pts": [
+    [
+     40,
+     -40
+    ],
+    [
+     40,
+     -70
+    ]
+   ]
+  },
+  {
+   "id": "w13",
+   "pts": [
+    [
+     -70,
+     0
+    ],
+    [
+     -100,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w15",
+   "pts": [
+    [
+     70,
+     0
+    ],
+    [
+     100,
+     0
+    ]
+   ]
+  }
+ ],
+ "pins": [],
+ "labels": [
+  {
+   "id": "l2",
+   "text": "vdd",
+   "x": -40,
+   "y": 70
+  },
+  {
+   "id": "l4",
+   "text": "vdd",
+   "x": 0,
+   "y": 90
+  },
+  {
+   "id": "l6",
+   "text": "vdd",
+   "x": 40,
+   "y": 70
+  },
+  {
+   "id": "l8",
+   "text": "0",
+   "x": -40,
+   "y": -70
+  },
+  {
+   "id": "l10",
+   "text": "0",
+   "x": 0,
+   "y": -90
+  },
+  {
+   "id": "l12",
+   "text": "0",
+   "x": 40,
+   "y": -70
+  },
+  {
+   "id": "l14",
+   "text": "a",
+   "x": -100,
+   "y": 0
+  },
+  {
+   "id": "l16",
+   "text": "b",
+   "x": 100,
+   "y": 0
+  },
+  {
+   "id": "l18",
+   "text": "a",
+   "x": -100,
+   "y": -50
+  },
+  {
+   "id": "l21",
+   "text": "b",
+   "x": 100,
+   "y": -50
+  },
+  {
+   "id": "l22",
+   "text": "c",
+   "x": 100,
+   "y": -110
+  },
+  {
+   "id": "l24",
+   "text": "c",
+   "x": 240,
+   "y": -130
+  },
+  {
+   "id": "l26",
+   "text": "a",
+   "x": 200,
+   "y": -130
+  },
+  {
+   "id": "l29",
+   "text": "vdd",
+   "x": -260,
+   "y": -50
+  }
+ ],
+ "notes": [
+  {
+   "id": "n31",
+   "text": "tb_rdac_sw: on-resistance of the unit switch (tap -> out) = 1 mV / i(VX), swept over the tap voltage VA (out = VA + 1 mV)",
+   "x": -300,
+   "y": 140,
+   "size": 10
+  }
+ ],
+ "type": "schematic",
+ "version": 1
+}

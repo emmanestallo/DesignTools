@@ -1,0 +1,11 @@
+// vaLib va_divider: phase-domain frequency divider. ph_in is an excess phase (cycles) relative to fnom_in, as
+// va_vco's ph; ph_out = ph_in/n is the excess phase of the divided signal relative to fnom_in/n.
+// Its output can feed another phase-domain block (va_pll_sampler with n = 1, for example).
+`include "disciplines.vams"
+module va_divider(ph_in, ph_out);
+    input ph_in; output ph_out; electrical ph_in, ph_out;
+    parameter real n = 40 from (0:inf);          // division ratio
+    analog begin
+        I(ph_out) <+ V(ph_out) - V(ph_in) / n;
+    end
+endmodule

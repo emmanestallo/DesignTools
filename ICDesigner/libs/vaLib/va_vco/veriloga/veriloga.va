@@ -1,0 +1,38 @@
+// vaLib va_vco: voltage-controlled oscillator, f = f0 + kvco*(V(ctrl) - v0).
+//
+// Phase port ph: the excess phase theta_ex in cycles, d theta_ex/dt = f - fnom (+ white FM noise), on a 1 F node.
+// The total phase is fnom*t + theta_ex: writing it relative to fnom keeps the node value small, so the solver's
+// tolerances act on the excess phase. Use ph for phase-domain blocks (va_pll_sampler, va_divider).
+// Output out: vcm + amp*s(phase), s = sin (sharp = 0) or tanh(sharp*sin)/tanh(sharp) (a clock with edges set by
+// sharp); out needs time steps that resolve fnom, so leave it unconnected in long phase-domain runs.
+// Operating point: ph = 0 (the phase starts at a rising edge at t = 0).
+// Noise: white FM with rms period jitter `jitter` per cycle: white_noise(2*f0^3*jitter^2) on ph, so
+// L(f) = f0^3*jitter^2/f^2.
+`include "constants.vams"
+`include "disciplines.vams"
+module va_vco(ctrl, ph, out);
+    input ctrl; output ph, out; electrical ctrl, ph, out;
+    parameter real f0     = 4e9   from (0:inf);  // frequency at v0 (Hz)
+    parameter real kvco   = 100e6;               // tuning gain (Hz/V)
+    parameter real v0     = 0.6;                 // control voltage of f0 (V)
+    parameter real fnom   = 4e9   from (0:inf);  // reference frequency of the excess phase (Hz)
+    parameter real jitter = 0.0   from [0:inf);  // rms period jitter per cycle (s), white FM
+    parameter real amp    = 0.6;                 // output amplitude (V)
+    parameter real vcm    = 0.6;                 // output offset (V)
+    parameter real sharp  = 0.0   from [0:inf);  // 0: sine output; > 0: tanh-shaped clock
+    parameter real rout   = 1.0   from (0:inf);  // output resistance (ohm)
+    real phi, s;
+    analog begin
+        if (analysis("static")) I(ph) <+ V(ph);        // operating point: no phase yet (the integrator has no DC solution)
+        else begin
+            I(ph) <+ ddt(V(ph));
+            I(ph) <+ -(f0 + kvco * (V(ctrl) - v0) - fnom);
+            I(ph) <+ white_noise(2.0 * f0 * f0 * f0 * jitter * jitter, "fm");
+        end
+        phi = fnom * $abstime + V(ph);
+        phi = phi - floor(phi);
+        s = sin(`M_TWO_PI * phi);
+        if (sharp > 0.0) s = tanh(sharp * s) / tanh(sharp);
+        I(out) <+ (V(out) - (vcm + amp * s)) / rout;
+    end
+endmodule

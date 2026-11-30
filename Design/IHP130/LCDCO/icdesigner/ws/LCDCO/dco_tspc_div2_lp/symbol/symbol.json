@@ -1,0 +1,196 @@
+{
+ "shapes": [
+  {
+   "id": "s0",
+   "t": "rect",
+   "b": [
+    -50,
+    -40,
+    50,
+    40
+   ]
+  },
+  {
+   "id": "s1",
+   "t": "line",
+   "pts": [
+    [
+     -70,
+     0
+    ],
+    [
+     -50,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "s2",
+   "t": "text",
+   "x": -46,
+   "y": 0,
+   "text": "ck",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "s3",
+   "t": "line",
+   "pts": [
+    [
+     70,
+     0
+    ],
+    [
+     50,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "s4",
+   "t": "text",
+   "x": 46,
+   "y": 0,
+   "text": "q",
+   "size": 7,
+   "anchor": "end"
+  },
+  {
+   "id": "s5",
+   "t": "line",
+   "pts": [
+    [
+     0,
+     60
+    ],
+    [
+     0,
+     40
+    ]
+   ]
+  },
+  {
+   "id": "s6",
+   "t": "text",
+   "x": 0,
+   "y": 32,
+   "text": "vdd",
+   "size": 6,
+   "anchor": "middle"
+  },
+  {
+   "id": "s7",
+   "t": "line",
+   "pts": [
+    [
+     0,
+     -60
+    ],
+    [
+     0,
+     -40
+    ]
+   ]
+  },
+  {
+   "id": "s8",
+   "t": "text",
+   "x": 0,
+   "y": -32,
+   "text": "vss",
+   "size": 6,
+   "anchor": "middle"
+  },
+  {
+   "id": "s9",
+   "t": "poly",
+   "pts": [
+    [
+     -50,
+     8
+    ],
+    [
+     -42,
+     0
+    ],
+    [
+     -50,
+     -8
+    ]
+   ],
+   "fill": false
+  },
+  {
+   "id": "s10",
+   "t": "text",
+   "x": 0,
+   "y": 6,
+   "text": "TSPC",
+   "size": 8,
+   "anchor": "middle"
+  },
+  {
+   "id": "s11",
+   "t": "text",
+   "x": 0,
+   "y": -10,
+   "text": "÷2",
+   "size": 9,
+   "anchor": "middle"
+  }
+ ],
+ "pins": [
+  {
+   "id": "p_ck",
+   "name": "ck",
+   "x": -70,
+   "y": 0,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "p_q",
+   "name": "q",
+   "x": 70,
+   "y": 0,
+   "dir": "out",
+   "side": "right"
+  },
+  {
+   "id": "p_vdd",
+   "name": "vdd",
+   "x": 0,
+   "y": 60,
+   "dir": "inout",
+   "side": "top"
+  },
+  {
+   "id": "p_vss",
+   "name": "vss",
+   "x": 0,
+   "y": -60,
+   "dir": "inout",
+   "side": "bottom"
+  }
+ ],
+ "labels": [
+  {
+   "id": "b1",
+   "kind": "name",
+   "x": -50,
+   "y": 48,
+   "anchor": "start"
+  },
+  {
+   "id": "b2",
+   "kind": "cell",
+   "x": 0,
+   "y": -50,
+   "anchor": "middle",
+   "title": "dco_tspc_div2_lp"
+  }
+ ],
+ "type": "symbol",
+ "version": 1
+}

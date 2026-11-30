@@ -1,0 +1,171 @@
+{
+ "shapes": [
+  {
+   "id": "smx0hie4g0",
+   "t": "rect",
+   "b": [
+    -60,
+    -30,
+    60,
+    30
+   ]
+  },
+  {
+   "id": "smx0hie4g1",
+   "t": "line",
+   "pts": [
+    [
+     -80,
+     10
+    ],
+    [
+     -60,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "smx0hie4g2",
+   "t": "text",
+   "x": -56,
+   "y": 10,
+   "text": "inp",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "smx0hie4g3",
+   "t": "line",
+   "pts": [
+    [
+     -80,
+     -10
+    ],
+    [
+     -60,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "smx0hie4g4",
+   "t": "text",
+   "x": -56,
+   "y": -10,
+   "text": "inn",
+   "size": 7,
+   "anchor": "start"
+  },
+  {
+   "id": "smx0hie4g5",
+   "t": "line",
+   "pts": [
+    [
+     60,
+     10
+    ],
+    [
+     80,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "smx0hie4g6",
+   "t": "text",
+   "x": 56,
+   "y": 10,
+   "text": "outp",
+   "size": 7,
+   "anchor": "end"
+  },
+  {
+   "id": "smx0hie4g7",
+   "t": "line",
+   "pts": [
+    [
+     60,
+     -10
+    ],
+    [
+     80,
+     -10
+    ]
+   ]
+  },
+  {
+   "id": "smx0hie4g8",
+   "t": "text",
+   "x": 56,
+   "y": -10,
+   "text": "outn",
+   "size": 7,
+   "anchor": "end"
+  }
+ ],
+ "pins": [
+  {
+   "id": "pmx0hie4g9",
+   "name": "inp",
+   "x": -80,
+   "y": 10,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "pmx0hie4ga",
+   "name": "inn",
+   "x": -80,
+   "y": -10,
+   "dir": "in",
+   "side": "left"
+  },
+  {
+   "id": "pmx0hie4gb",
+   "name": "outp",
+   "x": 80,
+   "y": 10,
+   "dir": "out",
+   "side": "right"
+  },
+  {
+   "id": "pmx0hie4gc",
+   "name": "outn",
+   "x": 80,
+   "y": -10,
+   "dir": "out",
+   "side": "right"
+  }
+ ],
+ "labels": [
+  {
+   "id": "bmx0hie4gd",
+   "kind": "name",
+   "x": -60,
+   "y": 38,
+   "anchor": "start"
+  },
+  {
+   "id": "bmx0hie4ge",
+   "kind": "cell",
+   "x": 0,
+   "y": 0,
+   "anchor": "middle"
+  },
+  {
+   "id": "bmx0hie4gf",
+   "kind": "params",
+   "x": -60,
+   "y": -40,
+   "anchor": "start"
+  }
+ ],
+ "bbox": [
+  -80,
+  -30,
+  80,
+  30
+ ],
+ "type": "symbol",
+ "version": 1
+}

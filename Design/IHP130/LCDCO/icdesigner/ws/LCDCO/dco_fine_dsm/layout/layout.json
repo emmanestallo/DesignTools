@@ -1,0 +1,11 @@
+{
+ "dbu": 0.001,
+ "shapes": [],
+ "instances": [],
+ "pins": [],
+ "gds": "layout.gds",
+ "gdsTop": "dco_fine_dsm",
+ "source": "final.gds",
+ "type": "layout",
+ "version": 1
+}

@@ -1,0 +1,132 @@
+{
+ "dbu": 0.001,
+ "instances": [
+  {
+   "id": "i1",
+   "name": "L1",
+   "lib": "sg13g2_pr",
+   "cell": "inductor3",
+   "view": "layout",
+   "x": 0,
+   "y": 0,
+   "orient": "R0",
+   "params": {
+    "w": "20u",
+    "s": "2.1u",
+    "d": "244u",
+    "nr_r": "2",
+    "l": "1.94n",
+    "r": "1.9",
+    "blockqrc": "1",
+    "subE": "0"
+   }
+  }
+ ],
+ "shapes": [],
+ "pins": [
+  {
+   "id": "p_la",
+   "name": "la",
+   "metal": "TopMetal1",
+   "dir": "inout",
+   "b": [
+    -32100,
+    -1000,
+    -12100,
+    1000
+   ]
+  },
+  {
+   "id": "p_lb",
+   "name": "lb",
+   "metal": "TopMetal1",
+   "dir": "inout",
+   "b": [
+    12100,
+    -1000,
+    32100,
+    1000
+   ]
+  },
+  {
+   "id": "p_ct",
+   "name": "ct",
+   "metal": "TopMetal2",
+   "dir": "inout",
+   "b": [
+    -10000,
+    -1000,
+    10000,
+    1000
+   ]
+  }
+ ],
+ "em": {
+  "setup": {
+   "stackup": "SG13G2_FDTD_300um.xml",
+   "fstart": "0",
+   "fstop": "25G",
+   "points": "501",
+   "cell": "1",
+   "cpw": "20",
+   "margin": "200",
+   "energy": "-50",
+   "boundary": "pec",
+   "merge": "1",
+   "threads": "8",
+   "subgndMargin": "2"
+  },
+  "ports": [
+   {
+    "id": "e1",
+    "n": 1,
+    "name": "la",
+    "type": "via",
+    "b": [
+     -32100,
+     -1000,
+     -12100,
+     1000
+    ],
+    "from": "SUBGND",
+    "to": "TopMetal1",
+    "dir": "z",
+    "z0": "50"
+   },
+   {
+    "id": "e2",
+    "n": 2,
+    "name": "lb",
+    "type": "via",
+    "b": [
+     12100,
+     -1000,
+     32100,
+     1000
+    ],
+    "from": "SUBGND",
+    "to": "TopMetal1",
+    "dir": "z",
+    "z0": "50"
+   },
+   {
+    "id": "e3",
+    "n": 3,
+    "name": "ct",
+    "type": "via",
+    "b": [
+     -10000,
+     -1000,
+     10000,
+     1000
+    ],
+    "from": "SUBGND",
+    "to": "TopMetal2",
+    "dir": "z",
+    "z0": "50"
+   }
+  ]
+ },
+ "type": "layout",
+ "version": 1
+}
