@@ -33,6 +33,7 @@ JOBS=${JOBS:-$(nproc)}
 
 # pinned versions (2026-11-26; IIC-OSIC-TOOLS 2026.11 had ngspice-47, xschem 3.4.8RC,
 # magic 8.3.706, netgen 1.5.332)
+# IIC-OSIC-TOOLS: H. Pretl, G. Zachl, S. Dorrer, https://github.com/iic-jku/IIC-OSIC-TOOLS, doi:10.5281/zenodo.14387234
 NGSPICE_VERSION=47
 XSCHEM_REF=520d72b1      # master (3.4.8RC), 2026-11-25; last release tag 3.4.7 is from 2025-05
 MAGIC_REF=8.3.707
@@ -173,7 +174,8 @@ cmd_build() {
     else build_magic; fi
     if [ "$(installed_ref netgen || true)" = "$NETGEN_REF" ]; then say "netgen $NETGEN_REF already installed"
     else build_netgen; fi
-    # JKU's magic key bindings, which the PDK magicrc files of IIC-OSIC-TOOLS source
+    # JKU's magic key bindings (osic-multitool, Apache-2.0: cloned here, not part of this repository), which the PDK
+    # magicrc files of IIC-OSIC-TOOLS source
     if [ ! -d "$TOOLS/osic-multitool" ]; then git clone -q "$MULTITOOL_URL" "$TOOLS/osic-multitool"; fi
 }
 

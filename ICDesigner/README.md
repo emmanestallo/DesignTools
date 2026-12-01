@@ -185,6 +185,7 @@ Paths can be changed in **Tools > Settings**. **Tools > Check Tools and PDKs** l
 |---|---|---|---|
 | Codicons icon font (`codicon.ttf`) | `src/vendor/` | CC BY 4.0 | `src/vendor/LICENSE` |
 | Codicons stylesheet (`codicon.css`) | `src/vendor/` | MIT | `src/vendor/LICENSE-CODE`, and the copyright header of `codicon.css` |
+| ngspice start-up file for sky130A (`.spiceinit`), from [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) (H. Pretl, G. Zachl, S. Dorrer, doi:10.5281/zenodo.14387234) | `flow/spiceinit/sky130A/` | Apache-2.0 | `LICENSES/Apache-2.0.txt` at the repository root |
 
 The packaged app (`build_app.sh`) also contains Electron and Chromium, under their own licences, which electron-builder puts beside the executable (`LICENSE.electron.txt`, `LICENSES.chromium.html`). The PDKs, the simulators and the layout tools are not part of this repository: ICDesigner calls the installed copies.
 

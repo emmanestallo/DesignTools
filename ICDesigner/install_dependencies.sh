@@ -360,6 +360,7 @@ step_ihp() {
     say "compiling the IHP Verilog-A models (PSP 103 takes a few minutes)"
     # in a scratch copy: the PDK's own compile script, with r3_cmc's current-density and voltage
     # warnings only under -DSOA_CHECK (as IIC-OSIC-TOOLS builds it; the tested setup used that)
+    # IIC-OSIC-TOOLS: H. Pretl, G. Zachl, S. Dorrer, https://github.com/iic-jku/IIC-OSIC-TOOLS, doi:10.5281/zenodo.14387234
     local b
     b=$(mktemp -d)
     cp -r "$PDK_ROOT/ihp-sg13g2/libs.tech/verilog-a" "$b/verilog-a"

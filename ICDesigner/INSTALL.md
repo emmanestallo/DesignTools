@@ -102,7 +102,7 @@ These are the same steps the script runs, for other distributions or for when yo
    # OSDI models: needs openvaf-r (OpenVAF-Reloaded) on PATH
    cd ~/eda/pdks/ihp-sg13g2/libs.tech/verilog-a && bash openvaf-compile-va.sh
    ```
-   The script compiles a scratch copy instead. In that copy, `r3_cmc.va`'s current-density and voltage warnings are put under `` `ifdef SOA_CHECK ``, as IIC-OSIC-TOOLS builds it. This keeps ngspice from printing those warnings during simulations.
+   The script compiles a scratch copy instead. In that copy, `r3_cmc.va`'s current-density and voltage warnings are put under `` `ifdef SOA_CHECK ``, as [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) (H. Pretl, G. Zachl, S. Dorrer, doi:10.5281/zenodo.14387234) builds it. This keeps ngspice from printing those warnings during simulations.
 6. **The app:** `./build_app.sh --install`. Or skip the build and run from source with `./run.sh [workspace]`.
 
 A PDK already somewhere else can be used through `PDK_ROOT`, or set in **Tools > Settings**. The folder must contain `sky130A/` and/or `ihp-sg13g2/` in the open_pdks layout.

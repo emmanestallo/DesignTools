@@ -8,3 +8,21 @@ authors:
 repository-code: "https://github.com/emmanestallo/DesignTools"
 license: MIT
 date-released: 2026-11-30
+references:
+  - type: software
+    title: "GitHub repository of the IIC-OSIC-TOOLS"
+    authors:
+      - family-names: Pretl
+        given-names: Harald
+        orcid: "https://orcid.org/0000-0003-1519-076X"
+      - family-names: Zachl
+        given-names: Georg
+        orcid: "https://orcid.org/0009-0006-7676-6389"
+      - family-names: Dorrer
+        given-names: Simon
+        orcid: "https://orcid.org/0009-0001-5994-5477"
+    date-released: 2023-09-18
+    url: "https://github.com/iic-jku/IIC-OSIC-TOOLS"
+    doi: 10.5281/zenodo.14387234
+    license: Apache-2.0
+    scope: "ngspice settings for sky130A (.spiceinit files), tool versions, Magic key bindings (osic-multitool), the .designinit settings file"

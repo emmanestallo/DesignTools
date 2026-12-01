@@ -1,6 +1,8 @@
 * ngspice user init for sky130A, used by ICDesigner (SPICE_USERINIT_DIR for SKY130 simulations).
-* The PDK's libs.tech/ngspice has no .spiceinit. Origin of the three settings: those open_pdks and the IIC-OSIC-TOOLS
-* container (its ~/.spiceinit) use for sky130A, as recorded in the repository's config/ngspice/sky130A/.spiceinit.
+* The PDK's libs.tech/ngspice has no .spiceinit. The six lines below are the .spiceinit of IIC-OSIC-TOOLS
+* (H. Pretl, G. Zachl, S. Dorrer, https://github.com/iic-jku/IIC-OSIC-TOOLS, doi:10.5281/zenodo.14387234),
+* with the first comment reworded. They stay under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0;
+* text in LICENSES/Apache-2.0.txt at the repository root).
 * BSIM compatibility mode with "nf" vs. "W"
 set ngbehavior=hsa
 * "nomodcheck" speeds up loading time

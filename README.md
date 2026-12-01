@@ -77,5 +77,24 @@ Placing a project in its PDK folder has the following effects.
 ## Licence and Citation
 
 - **Licence:** MIT, see [LICENSE](LICENSE). The PDKs and the EDA programs that `install.sh` installs are not part of this repository and keep their own licences.
-- **Citation:** [CITATION.cff](CITATION.cff) gives the citation of this repository.
+- **Citation:** [CITATION.cff](CITATION.cff) gives the citation of this repository and, under `references`, the citation of IIC-OSIC-TOOLS.
 - **Third-party components:** the components bundled with each tool and their licences are listed under "Third-Party Components" in [ICDesigner/README.md](ICDesigner/README.md#third-party-components) and [HDLTool/README.md](HDLTool/README.md#third-party-components).
+- **Files from other projects:** the ngspice start-up files below come from projects under the Apache License 2.0 and stay under that licence. Its text is in [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).
+
+| File | Origin | Change |
+|---|---|---|
+| `Design/IHP130/.spiceinit` | `ihp-sg13g2/libs.tech/ngspice/.spiceinit` of [IHP-Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK) | `$PDK` written out as `ihp-sg13g2` in eight lines; header comment added |
+| `config/ngspice/sky130A/.spiceinit`, `Design/SKY130/.spiceinit`, `ICDesigner/flow/spiceinit/sky130A/.spiceinit` | `.spiceinit` of [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) | Header comment added; first comment reworded in the ICDesigner copy |
+
+## Acknowledgement
+
+The tool setup of this repository replaces an earlier setup in the IIC-OSIC-TOOLS container:
+
+> H. Pretl, G. Zachl and S. Dorrer, "GitHub repository of the IIC-OSIC-TOOLS", 2023. <https://github.com/iic-jku/IIC-OSIC-TOOLS>, doi:[10.5281/zenodo.14387234](https://doi.org/10.5281/zenodo.14387234).
+
+The repository uses IIC-OSIC-TOOLS in these places:
+
+- **ngspice settings for sky130A:** the three `.spiceinit` files in the table above are its `.spiceinit`.
+- **Tool versions:** the versions pinned in `setup/install-eda-tools.sh` were chosen against its release 2026.11.
+- **Magic key bindings:** `setup/install-eda-tools.sh` clones `osic-multitool` (Apache License 2.0, by the same institute) into `~/eda/tools`; it is not part of this repository.
+- **PDK settings file:** `.designinit` takes its name and role from the container, which sources a `.designinit` file of its designs folder at start.

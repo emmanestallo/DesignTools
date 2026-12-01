@@ -1,5 +1,7 @@
 * ngspice settings for this folder (ihp-sg13g2): the PDK .spiceinit with $PDK written out,
 * so the OSDI models load whatever $PDK says in the shell.
+* Origin: ihp-sg13g2/libs.tech/ngspice/.spiceinit of IHP-Open-PDK (https://github.com/IHP-GmbH/IHP-Open-PDK),
+* under the Apache License 2.0: ../../LICENSES/Apache-2.0.txt. Changed: $PDK replaced by ihp-sg13g2 in eight lines.
 *  a custom spiceinit file for IHP-Open-PDK 
 
 * export PDK_ROOT and PDK environmental variables first and add it to your .bashrc
