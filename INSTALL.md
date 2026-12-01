@@ -67,7 +67,7 @@ The script asks for the sudo password once, at the start, for apt. Everything af
 ```
 
 - **`--launchers`:** replaces existing files of those names in `~/.local/bin`, so it is off by default. It refuses to run from a Git worktree.
-- **Other variables:** `OPENROAD_JOBS` and `OPENEMS_JOBS` override the job counts below.
+- **Other variables:** `OPENROAD_JOBS` and `OPENEMS_JOBS` override the job counts below. `RETRIES` sets how often a failed VACASK download is tried again (default 10).
 
 ## Disk Space, Time and Memory
 

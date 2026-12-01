@@ -10,6 +10,7 @@
 # Options (to skip steps):  --no-apt  --no-tools  --no-xyce  --no-vacask  --no-openems  --no-pdks  --no-sky130  --no-ihp
 #                           --no-app    (with --check: what they skip is not required)
 # JOBS=<n>: parallel compile jobs (default: all cores). ../install.sh installs this and the digital flow (HDLTool).
+# RETRIES=<n>: how often a failed VACASK download is tried again (default 10; 0: fail at once).
 #
 # Steps
 #   1. apt: KLayout, Python 3, git, curl, compilers and the libraries ngspice/Magic/netgen are built
@@ -21,7 +22,7 @@
 #      IHP Verilog-A models as Xyce plugins; skip with --no-xyce
 #   2c. VACASK 0.3.4 (Verilog-A circuit simulator for vaLib, with its own OpenVAF-Reloaded): the prebuilt release
 #      into ~/eda/tools/vacask; without the KLU/OpenBLAS system libraries they go to its deplib/ (apt-get download,
-#      no root); skip with --no-vacask
+#      no root); a failed download is tried again (RETRIES); skip with --no-vacask
 #   2d. openEMS 0.37 (FDTD EM solver for the IHP gds2openEMS flow) with CSXCAD and their Python bindings, from
 #      source, without root: a conda-forge environment (micromamba) with Python 3.12, the compilers and the
 #      libraries, a minimal VTK 9.7.2 from source, then fparser/CSXCAD/openEMS into ~/eda/tools/openems
@@ -47,6 +48,7 @@ TOOLS=$EDA/tools
 PDK_ROOT=${PDK_ROOT:-$EDA/pdks}
 export EDA_HOME=$EDA PDK_ROOT
 JOBS=${JOBS:-$(nproc)}       # parallel compile jobs of the Icarus, ADMS, Trilinos and Xyce builds
+RETRIES=${RETRIES:-10}       # further attempts after a failed download (step_vacask)
 
 # pinned versions: the ones ICDesigner was tested with (2026-11-27)
 SKY130_VERSION=1689ac3f2dc763876eaf967227c7dfe831b031ae     # open_pdks build, from ciel
@@ -103,7 +105,7 @@ for a in "$@"; do
         --no-app) do_app=0 ;;
         --check) mode=check ;;
         --print-apt) mode=print-apt ;;
-        -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option $a (see --help)" >&2; exit 2 ;;
     esac
 done
@@ -111,6 +113,19 @@ done
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+# retry <what> <command...>: runs the command and, while it fails, again: up to $RETRIES more times, after a
+# pause that grows by 5 s each time (a release server answers at times with an error or cuts the transfer)
+retry() {
+    local what=$1 n=0
+    shift
+    until "$@"; do
+        n=$((n + 1))
+        [ "$n" -le "$RETRIES" ] || return 1
+        warn "$what failed: retry $n of $RETRIES in $((n * 5)) s"
+        sleep $((n * 5))
+    done
+}
 
 [ -x "$SETUP" ] || die "$SETUP not found: run this script from the ICDesigner/ folder of a full checkout of the repository"
 [ "$(uname -m)" = x86_64 ] || warn "only x86_64 is tested (the OpenVAF and Node.js downloads are x86_64)"
@@ -380,14 +395,20 @@ step_app() {
 
 vacask_env() { echo "LD_LIBRARY_PATH=$TOOLS/vacask/deplib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; }
 vacask_ok() { [ -x "$TOOLS/vacask/bin/vacask" ] && env "$(vacask_env)" "$TOOLS/vacask/bin/vacask" --help > /dev/null 2>&1; }
+# the release tarball into <file>; the checksum is part of the attempt, so that a cut or replaced transfer
+# (an error page sent as the file) is fetched again
+vacask_fetch() {
+    curl -fsSL -o "$1" "$VACASK_URL" || return 1
+    echo "$VACASK_SHA256  $1" | sha256sum -c - > /dev/null 2>&1 || { warn "VACASK checksum mismatch"; return 1; }
+}
 step_vacask() {
     if vacask_ok; then say "VACASK already installed"; return; fi
     local d
     if [ ! -x "$TOOLS/vacask/bin/vacask" ]; then
         say "VACASK $VACASK_VERSION (prebuilt release)"
         d=$(mktemp -d)
-        curl -fsSL -o "$d/vacask.tar.gz" "$VACASK_URL" || die "cannot download $VACASK_URL"
-        echo "$VACASK_SHA256  $d/vacask.tar.gz" | sha256sum -c - > /dev/null || die "VACASK checksum mismatch"
+        retry "VACASK download" vacask_fetch "$d/vacask.tar.gz" \
+            || die "cannot download $VACASK_URL: the server may be down (run the script again later, or skip VACASK with --no-vacask)"
         mkdir -p "$TOOLS"
         tar xzf "$d/vacask.tar.gz" -C "$d"
         rm -rf "$TOOLS/vacask"
@@ -400,7 +421,8 @@ step_vacask() {
     d=$(mktemp -d)
     local blas=libopenblas0-openmp
     apt_known libopenblas0-pthread && blas=libopenblas0-pthread
-    ( cd "$d" && apt-get download libklu2 libbtf2 libcolamd3 libccolamd3 libcamd3 libamd3 libsuitesparseconfig7 "$blas" > /dev/null ) \
+    retry "apt-get download of the VACASK libraries" env -C "$d" \
+        apt-get download libklu2 libbtf2 libcolamd3 libccolamd3 libcamd3 libamd3 libsuitesparseconfig7 "$blas" > /dev/null \
         || die "apt-get download of the VACASK libraries failed"
     mkdir -p "$d/x" "$TOOLS/vacask/deplib"
     for f in "$d"/*.deb; do dpkg-deb -x "$f" "$d/x"; done
