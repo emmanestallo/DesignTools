@@ -192,11 +192,14 @@ const Vacask = (() => {
   // setup: { title, vars: {}, temp, options, analyses (the ANA analysis state), vaLoads: [paths], saves: [save directives],
   //          models: [{ file, section, enabled }] (the ngspice model files and corner sections of the run; with PDK
   //          devices the files of the same name in the PDK's VACASK folder are included) }
+  // an analysis of the ANA state that runs: enabled and in the list of chosen analyses (Analyses.isOn; a state without
+  // the list flag counts as in the list)
+  const on = (x) => !!(x && x.enabled && (typeof Analyses !== 'undefined' ? Analyses.isOn(x) : x.added !== false));   // eslint-disable-line no-undef
   function deck(top, setup, nl) {
     const L = [`${setup.title || `${top.lib} ${top.cell} ${top.view}`}`, `// netlisted by ICDesigner for VACASK ${new Date().toISOString()}`, ''];
     let subckts = nl.subckts, topText = nl.topText, models = nl.models;
     const tr = (setup.analyses || {}).tran || {};
-    const tranNoise = !!(tr.enabled && tr.noisefmax && parseSI(tr.noisefmax) > 0);
+    const tranNoise = !!(on(tr) && tr.noisefmax && parseSI(tr.noisefmax) > 0);
     const embeds = [];       // { name, text } files written into the run folder by VACASK (embed)
     let diode = false;       // the deck needs icd_sp_diode (transient noise with sp_diode models)
     const at = L.length;     // the load of icd_sp_diode goes here, before the PDK's includes use it
@@ -252,14 +255,18 @@ const Vacask = (() => {
     if (setup.temp != null && String(setup.temp).trim() !== '') opts.push(`temp=${val(setup.temp)}`);
     if (setup.options && String(setup.options).trim()) opts.push(String(setup.options).trim());
     // transient noise: the LTE floor (tran_noiselte, VACASK default 1); oscillators may need a higher one
-    if (a.tran && a.tran.enabled && a.tran.noisefmax && parseSI(a.tran.noisefmax) > 0 && String(a.tran.noiselte || '').trim() !== '') opts.push(`tran_noiselte=${val(a.tran.noiselte)}`);
+    if (on(a.tran) && a.tran.noisefmax && parseSI(a.tran.noisefmax) > 0 && String(a.tran.noiselte || '').trim() !== '') opts.push(`tran_noiselte=${val(a.tran.noiselte)}`);
     if (opts.length) C.push(`options ${opts.join(' ')}`);
     const vars = Object.entries(setup.vars || {}).filter(([k, v]) => k && String(v).trim() !== '');
     if (vars.length) C.push(`var ${vars.map(([k, v]) => `${ident(k)}=${val(v)}`).join(' ')}`);
     if (setup.saves && setup.saves.length) C.push(`save ${setup.saves.join(' ')}`);
     const sweep = (x) => (x.type === 'dec' || !x.type ? `mode="dec" points=${val(x.points)}` : x.type === 'oct' ? `mode="oct" points=${val(x.points)}` : `mode="lin" points=${val(x.points)}`);
-    if (a.op && a.op.enabled) C.push('analysis op op');
-    if (a.dc && a.dc.enabled && a.dc.src) {
+    // the analysis registry (analyses.js, in the analysis window) says which enabled analyses VACASK runs: those it
+    // marks vacask, without an issue (a missing source, a bias sweep or an outer DC source, which VACASK does not run)
+    const reg = typeof Analyses !== 'undefined' ? Analyses : null;   // eslint-disable-line no-undef
+    const runs = (k) => !!(on(a[k]) && (!reg || (reg.get(k) && reg.get(k).vacask && !reg.issue(k, a[k], { sim: 'vacask' }))));
+    if (runs('op')) C.push('analysis op op');
+    if (runs('dc') && a.dc.src) {
       let target;
       if (a.dc.src === 'temp') target = 'option="temp"';
       else {
@@ -270,13 +277,13 @@ const Vacask = (() => {
       }
       C.push(`sweep dc ${target} from=${val(a.dc.start)} to=${val(a.dc.stop)} step=${val(a.dc.step)}`, '  analysis dc op');
     }
-    if (a.ac && a.ac.enabled) C.push(`analysis ac ac from=${val(a.ac.fstart)} to=${val(a.ac.fstop)} ${sweep(a.ac)}`);
-    if (a.noise && a.noise.enabled && a.noise.src) {
+    if (runs('ac')) C.push(`analysis ac ac from=${val(a.ac.fstart)} to=${val(a.ac.fstop)} ${sweep(a.ac)}`);
+    if (runs('noise') && a.noise.src) {
       const out = a.noise.ref ? `[${str(node(Netlist.net(a.noise.out)))}, ${str(node(Netlist.net(a.noise.ref)))}]` : str(node(Netlist.net(a.noise.out)));
       const src = (nl.vacaskSources || {})[String(a.noise.src).toLowerCase()];
       C.push(`analysis noise noise out=${out} in=${str(src ? src.name : ident(a.noise.src))} from=${val(a.noise.fstart)} to=${val(a.noise.fstop)} ${sweep(a.noise)}`);
     }
-    if (a.tran && a.tran.enabled) {
+    if (runs('tran')) {
       const stop = parseSI(a.tran.stop);
       const P = [`stop=${val(a.tran.stop)}`, `step=${a.tran.step ? val(a.tran.step) : fmt(stop / 1000)}`];
       if (a.tran.maxstep) P.push(`maxstep=${val(a.tran.maxstep)}`);

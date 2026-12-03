@@ -6,7 +6,7 @@ A custom-IC design environment for **SKY130** (`sky130A`) and **IHP SG13G2** (`i
 |---|---|
 | **Library Manager** | Libraries, cells and views, with a console for messages from all windows. Each library is bound to one PDK; a workspace lists the reference libraries of its PDKs only. |
 | **Editor** | Tabs of cellviews: **schematic**, **symbol**, **layout**, **config** (hierarchy editor), **veriloga** (Verilog-A models) and **verilog** (digital blocks). IHP SG13G2 layouts have **EM simulation** with openEMS: ports from pins, mesh preview, S-parameters and inductor figures (User Guide section 14). **Create Model…** fits a lumped R, L, C model to a 1- or 2-port inductor result and writes it as the cell's `em_model` schematic view, which ngspice, Xyce and VACASK simulate in transient, AC and noise analysis. |
-| **Analysis** | The analysis window (ANA): design variables, model libraries and corners, temperatures, op/tran/dc/ac/noise analyses, outputs with expressions and specs, parametric sweeps. A run bar switches between ngspice, Xyce and VACASK and shows the progress and a map of the runs; the bottom panel holds the log (with a severity filter), the netlist and a results matrix (run × output, worst case, Min/Max/Mean, CSV). |
+| **Analysis** | The analysis window (ANA): design variables, model libraries and corners, temperatures, a list of chosen analyses set up in one Choose Analyses dialog (op, tran, dc, ac, noise, transfer function, pole-zero, sensitivity, noise figure, and S-parameters with NF, NFmin, Rn and the optimum source; ac, noise, noise figure and S-parameters also against a source, a design variable or the temperature), outputs with expressions and specs, parametric sweeps. Run asks for what an analysis still needs, such as the input and output port of the S-parameters. A run bar switches between ngspice, Xyce and VACASK and shows the progress and a map of the runs; the bottom panel holds the log (with a severity filter), the netlist and a results matrix (run × output, worst case, Min/Max/Mean, CSV). |
 | **Waveforms** | Raw-file viewer: graphs per analysis, strips, dB/phase for AC, cursors A/B, a trace table (values at the cursors, min, max, peak-to-peak, mean and RMS of the visible window), a navigator, a calculator, X-Y graphs (`yvsy`: Lissajous, transfer and Nyquist plots), CSV/PNG export. |
 
 | | |
@@ -62,6 +62,7 @@ Paths can be changed in **Tools > Settings**. **Tools > Check Tools and PDKs** l
    - Variables used in parameters (e.g. `vdd`) are collected by **Variables > Copy from Cellview**.
    - Pick the corners (SKY130: `tt ff ss sf fs tt_mm`; IHP: the MOS, RES, CAP, HBT and DIO sections together) and the temperatures. **Parametric sweep** takes values like `1.6 1.8 2.0` or `0:0.1:1`.
    - Outputs are signals (`v(out)`, `i(V0)`) or measures: `cross(v(out), vdd/2, 1, "fall") - cross(v(in), vdd/2, 1, "rise")`, `ymax`, `average`, `rms`, `risetime`, `freq`, `bw(v(out), 3)`, `ugf`, `pm`, `gm`, `db20(v(out)/v(in))`, `value(w, x)` and more. Specs such as `< 1n`, `> 60` or `40 60` are shown green or red.
+   - **Analyses:** **Choose…** in the ANALYSES section opens the Choose Analyses dialog: pick a type, set it up, OK puts it into the list (User Guide section 9).
    - **Simulator:** the run bar's switch chooses ngspice, Xyce or VACASK (see 10).
    - **Run** (F5) netlists, runs the simulator (several runs in parallel, shown in the run map), fills the outputs table and the results matrix, plots the waveform outputs, and annotates the DC operating point on the schematic.
    - Runs go in `<workspace>/simulation/<lib>/<cell>/<view>/<run>/` (`input.cir`, `ngspice.log`, `*.raw`).
@@ -157,6 +158,7 @@ Paths can be changed in **Tools > Settings**. **Tools > Check Tools and PDKs** l
 
 - `t_ana.js`: inverter transient on both PDKs.
 - `t_ana2.js`: corners × temperatures, RC AC against theory, sweep.
+- `t_anaui.js`: the Analysis window's list of chosen analyses, the Choose Analyses dialog and the outputs and results views. `t_ananf.js`: the noise figure and S-parameter analyses on the IHP LNA (NFmin 0.0707 dB at VG = 0.925 V) and asking at Run; `analyses_test.js` and `nf_check.js` (node): the analysis registry and the noise figure against analytic cases.
 - `t_layout2.js`: routed inverters, DRC clean and LVS matched on both PDKs.
 - `t_config.js`: the inverter simulated from its extracted layout (IHP: devices only and with parasitic capacitance).
 - `t_ihp_extract.js`: IHP extraction on both paths: finger capacitance against the schematic, an inductor with its em_model view and a MIM (resonance), the varactor with wiring capacitance, dummy poly resistors, and (group `bbtouch`) the wiring rules of black boxes.

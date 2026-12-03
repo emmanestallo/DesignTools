@@ -170,7 +170,7 @@
     ANA.state.simulator = 'vacask';
     const a = ANA.state.analyses;
     a.op.enabled = true; a.tran.enabled = true; a.tran.stop = '10n'; a.tran.maxstep = '10p';
-    a.ac.enabled = true; a.ac.fstart = '1meg'; a.ac.fstop = '10g';
+    a.ac.added = true; a.ac.enabled = true; a.ac.fstart = '1meg'; a.ac.fstop = '10g';
     ANA.state.outputs = [{ name: 'tau', expr: 'cross(v(out), 0.632121, 1, "rise")', analysis: 'tran', plot: true, spec: '' },
       { name: 'f3db', expr: 'cross(db20(v(out)), -3, 1, "fall")', analysis: 'ac', plot: true, spec: '' }];
     ANA.render();

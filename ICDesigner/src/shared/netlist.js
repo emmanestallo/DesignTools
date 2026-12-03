@@ -239,7 +239,7 @@ const Netlist = (() => {
 
   // Netlist a cellview hierarchy.
   // opts: { mode: 'sim'|'lvs', top: 'tb'|'subckt', viewList, cellBindings, instBindings, extracted: { 'lib/cell': rec },
-  //         vars, sim: 'ngspice'|'xyce' }
+  //         vars, sim: 'ngspice'|'xyce', portMap: { port number: deck port number } (RF ports, analyses.js) }
   // rec (extracted layout): { file, subckt, ports: [names] }
   function build(ws, top, opts = {}) {
     const mode = opts.mode || 'sim';
@@ -367,6 +367,8 @@ const Netlist = (() => {
             elem: (pre) => elemName(pre, inst.name), n, p, inst: inst.name, models, sim,
             num: (k) => numeric(p[k], opts.vars), ref: (v, pre = 'V') => elemName(pre, v),
             loads: vacaskLoads, top: owner === '',
+            // RF port number in the deck: opts.portMap renumbers (the S-parameter analysis' input 1, output 2)
+            portnum: (v) => { const k = String(parseInt(String(v).trim(), 10)); return opts.portMap && opts.portMap[k] != null ? String(opts.portMap[k]) : String(v).trim(); },
             hier: (path) => { if (owner !== '') throw new Error(`hierarchical net connection to ${path}: allowed in the top cell (the testbench) only`); return hierNode(path); },
             ic: (pn, mn, v) => { if (owner === '') vacaskIcs.push({ p: pn, m: mn, v }); else warnings.push(`${lib} ${cell}: ${inst.name}: VACASK takes initial conditions at the top level only (ignored)`); },
             source: (name, value) => {

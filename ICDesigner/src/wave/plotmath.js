@@ -157,6 +157,21 @@ const PlotMath = (() => {
   const REV = new WeakMap();
   const rev = (arr) => { let r = REV.get(arr); if (!r) { r = arr.slice().reverse(); REV.set(arr, r); } return r; };
   const ascending = (x, y) => (x.length > 1 && x[0] > x[x.length - 1] ? [rev(x), y ? rev(y) : y] : [x, y]);
+  // the monotonic runs of an abscissa as index ranges [a, b): one for an ordinary sweep (either direction); a nested DC
+  // sweep (each value of an outer source runs the inner sweep again) restarts where x steps back against the direction of
+  // its first run. Typed arrays (subarray-able)
+  function sweepSegments(x) {
+    const n = x.length;
+    if (n < 3) return [[0, n]];
+    let dir = 0;
+    for (let i = 1; i < n && !dir; i++) dir = Math.sign(x[i] - x[i - 1]);
+    if (!dir) return [[0, n]];
+    const out = [];
+    let a = 0;
+    for (let i = 1; i < n; i++) if (Math.sign(x[i] - x[i - 1]) === -dir) { out.push([a, i]); a = i; }
+    out.push([a, n]);
+    return out;
+  }
   // first index with x[i] >= v (x ascending)
   function lowerBound(x, v) { let lo = 0, hi = x.length; while (lo < hi) { const m = (lo + hi) >> 1; if (x[m] < v) lo = m + 1; else hi = m; } return lo; }
   // first index with x[i] > v
@@ -244,11 +259,15 @@ const PlotMath = (() => {
   // envelope of a whole trace in w columns over [x0, x1] (navigator): per column [min, max], NaN if empty
   function envelope(x, y, w, X) {
     const mn = new Float64Array(w).fill(NaN), mx = new Float64Array(w).fill(NaN);
+    const eps = 1e-9 * Math.max(1, w);
     for (let i = 0; i < x.length; i++) {
       const v = y[i];
       if (!Number.isFinite(v)) continue;
-      const c = Math.floor(X(x[i]));
-      if (c < 0 || c >= w) continue;
+      // the closed range [0, w]: a sample on the right edge (X = w, the last point of the data) belongs to the last
+      // column, not outside (a three-point sweep drew only up to its middle point)
+      const p = X(x[i]);
+      if (!(p >= -eps && p <= w + eps)) continue;
+      const c = Math.min(w - 1, Math.max(0, Math.floor(p)));
       if (!(mn[c] <= v)) mn[c] = v;
       if (!(mx[c] >= v)) mx[c] = v;
     }
@@ -422,7 +441,7 @@ const PlotMath = (() => {
     return a !== 0 && (a < 1e-3 || a >= 1e6) ? s.toExponential(digits - 1) : String(parseFloat(s.toPrecision(digits)));
   }
 
-  return { PALETTE, NSLOT, DASH, slotColor, slotStyle, slotDash, lowestFreeSlot, fmtSI, fmtVal, fmtFixed, ascending, siTick, decimalsFor, niceStep, linTicks,
+  return { PALETTE, NSLOT, DASH, slotColor, slotStyle, slotDash, lowestFreeSlot, fmtSI, fmtVal, fmtFixed, ascending, sweepSegments, siTick, decimalsFor, niceStep, linTicks,
     minorTicks, logTicks, linAxis, axisTitle, QUANTITY, NOPREFIX, lowerBound, upperBound, valueAt, indexRange, windowStats, polyline, envelope,
     xyPolyline, nearestSample, xyStats, extent, fmtPair, slopeUnit, fmtSlope, packIntervals };
 })();

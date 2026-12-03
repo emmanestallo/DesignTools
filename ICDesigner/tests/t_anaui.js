@@ -1,5 +1,7 @@
 // ICD_TEST_JS (Library Manager): the Analysis window's cockpit UI on the demo workspace, checked through the DOM and
-// ANA.state / ANA.runs against independent computations; screenshots a..i.
+// ANA.state / ANA.runs against independent computations; screenshots a..i. The ANALYSES section is the list of chosen
+// analyses (rows: switch, Space/Enter/Delete, remove) and the Choose Analyses dialog (types by group, live when-fields,
+// drafts per type, OK/Apply/Cancel, arrow keys, the double-click guard); an old state lists its enabled analyses.
 //   tests/run.sh tests/t_anaui.js <out>                                                  (checks + screenshots a-f, h, i)
 //   tests/run.sh tests/t_anaui.js <out> libmgr --size 800x520 --test-arg mode=small      (narrow-window checks, screenshot g)
 //   tests/run.sh tests/t_anaui.js <out> libmgr --size 760x480 --test-arg mode=small      (the same at the minimum size)
@@ -158,19 +160,36 @@
     ANA.state.vars.push({ name: 'wn', value: '' }); ANA.renderLeft();
     T.ok(T.$$('.ana-vars tr.bad').length === 1 && /1 empty/.test(T.txt(T.$('.ana-sec[data-sec="vars"] .ana-sec-head'))), 'empty variable flagged');
     ANA.state.vars.pop(); ANA.renderLeft();
-    // analyses cards: switches toggle state; an enabled DC sweep without source warns and counts as incomplete
-    const card = (k) => T.$(`.ana-card[data-an="${k}"]`);
-    T.eq(T.$$('.ana-card').map((c) => c.dataset.an), ['op', 'tran', 'dc', 'ac', 'noise'], 'five cards');
-    card('dc').querySelector('.switch').click();
-    T.ok(ANA.state.analyses.dc.enabled === true, 'dc switch enables');
-    T.ok(card('dc').classList.contains('warn') && /no swept source/.test(T.txt(card('dc'))), 'dc card warns without source');
-    T.ok(/1 incomplete/.test(T.txt(T.$('.ana-runbar'))), 'run bar counts the incomplete analysis');
-    card('dc').querySelector('.switch').click();
-    T.ok(ANA.state.analyses.dc.enabled === false && !card('dc').classList.contains('warn') && card('dc').classList.contains('off'), 'dc switch disables');
-    card('ac').querySelector('.switch').click();
-    T.ok(ANA.state.analyses.ac.enabled === true && T.$$('.ana-anpills .pill').map(T.txt).includes('ac 1–10G'), 'ac switch on, pill shown');
-    card('ac').querySelector('.switch').click();
-    T.ok(ANA.state.analyses.ac.enabled === false, 'ac switch off');
+    // the list of chosen analyses: a new state lists op and tran; an enabled DC sweep without a source warns and counts
+    // as incomplete
+    const rowKeys = () => T.$$('.ana-row').map((r) => r.dataset.an);
+    T.eq(rowKeys(), ['op', 'tran'], 'the list shows the chosen analyses only (op, tran)');
+    T.ok(Analyses.ORDER.every((k) => ANA.state.analyses[k].added === (k === 'op' || k === 'tran')), 'state: added = op, tran');
+    Object.assign(ANA.state.analyses.dc, { added: true, enabled: true, src: '' }); ANA.renderRight();
+    const row = (k) => T.$(`.ana-row[data-an="${k}"]`);
+    T.ok(row('dc').classList.contains('warn') && /no swept source/.test(T.$('.ana-row-issue', row('dc')).title), 'dc row warns without source');
+    T.ok(/1 incomplete/.test(T.txt(T.$('.ana-runbar'))) && /1 incomplete/.test(T.txt(T.$('.ana-sec[data-sec="an"] .ana-sec-head'))), 'run bar and header count the incomplete analysis');
+    row('dc').querySelector('.switch').click();
+    T.ok(ANA.state.analyses.dc.enabled === false && row('dc').classList.contains('off') && !row('dc').classList.contains('warn'), 'dc switch disables');
+    T.ok(!T.$$('.ana-anpills .pill').map(T.txt).some((t) => /^dc/.test(t)), 'disabled: no pill');
+    row('dc').querySelector('.ana-row-del').click();
+    T.eq(rowKeys(), ['op', 'tran'], 'remove button takes dc out of the list');
+    T.ok(ANA.state.analyses.dc.added === false && ANA.state.analyses.dc.enabled === false, 'removed: added and enabled false');
+    // an enabled analysis that is not in the list: no row, no pill, not in the deck
+    Object.assign(ANA.state.analyses.ac, { added: false, enabled: true }); ANA.renderRight();
+    T.ok(!row('ac') && !T.$$('.ana-anpills .pill').map(T.txt).some((t) => /^ac/.test(t)) && !Analyses.ngspiceLines(ANA.state.analyses, ANA.anaCtx()).some((l) => /^ac /.test(l)), 'enabled but not added: no row, no pill, no control line');
+    ANA.state.analyses.ac.enabled = false;
+    // the Analyses menu: Choose…, then the chosen analyses with their switch state
+    const menu = ANA.analysesMenu();
+    T.eq(menu.map((i) => i.label || i.type), ['Choose…', 'separator', 'DC operating point…', 'Transient…'], 'Analyses menu: Choose… and the list');
+    T.eq(menu.filter((i) => i.checked != null).map((i) => i.checked), [true, true], 'Analyses menu: checked = enabled');
+    // the empty state
+    const keep = JSON.parse(JSON.stringify(ANA.state.analyses));
+    for (const k of ['op', 'tran']) Analyses.removeFrom(ANA.state.analyses, k);
+    ANA.renderRight();
+    T.ok(!!T.$('.ana-list-empty .ana-choose-btn') && !T.$('.ana-row'), 'empty list: a short empty state with the Choose button');
+    T.ok(/no analysis/.test(T.txt(T.$('.ana-anpills'))), 'empty list: the run bar says no analysis');
+    ANA.state.analyses = keep; ANA.renderRight();
     // outputs: empty state, then the outputs with specs; an unparseable spec is flagged while typing
     T.ok(!!T.$('.ana-outbody .sim-empty'), 'outputs empty state');
     return T.take();
@@ -263,21 +282,154 @@
     return T.take();
   });
   await shot('d_netlist');
-  // the analysis dialog over the new layout
-  await ana(async () => { T.$('.ana-card[data-an="tran"] .icon-btn').click(); await T.sleep(100); T.ok(!!T.$('.modal-overlay'), 'pencil opens the analysis dialog'); return T.take(); });
+  // ------------------------------------------------------------ the Choose Analyses dialog
+  await ana(async () => { T.$('.ana-row[data-an="tran"] .ana-row-edit').click(); await T.sleep(100); T.ok(!!T.$('.modal.ana-choose'), 'the edit button opens the Choose Analyses dialog'); return T.take(); });
   await shot('h_analysis_dialog', 300);
   await ana(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await T.sleep(50);
+    const S = ANA.state, A0 = JSON.parse(JSON.stringify(S.analyses)), tools = Host.tools().tools;
+    const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const btn = (label) => T.$$('.modal .modal-buttons .vs-button').find((b) => b.textContent === label);
+    const sel = () => (T.$('.ana-ch-type.sel') || {}).dataset.an;
+    const field = (key) => T.$(`.ana-ch-form [data-key="${key}"]:is(input, select)`);
+    const shown = (key) => { const r = T.$(`.ana-ch-form .form-row[data-key="${key}"], .ana-ch-form .form-check[data-key="${key}"]`); return !!r && !r.hidden; };
+    const setv = (key, v) => {
+      const el = field(key);
+      if (!el) { T.ok(false, `field ${key} exists`); return; }
+      if (el.tagName === 'SELECT') { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); } else T.type(el, v);
+    };
+    const rowKeys = () => T.$$('.ana-row').map((r) => r.dataset.an);
+    const row = (k) => T.$(`.ana-row[data-an="${k}"]`);
+    const issueText = () => T.txt(T.$('.ana-ch-issue'));
+    T.eq(sel(), 'tran', 'the edit button preselects its type');
+    T.ok(document.activeElement === T.$('.ana-ch-type.sel'), 'focus on the selected type (visible focus ring)');
+    esc();
+    await T.sleep(30);
     T.ok(!T.$('.modal-overlay'), 'Esc closes the dialog');
-    // a double-click opens the dialog once and keeps it open (the second click must not close it)
-    const c = T.$('.ana-card[data-an="ac"]');
-    c.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    const ov = T.$('.modal-overlay');
-    ov.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    T.ok(!!T.$('.modal-overlay'), 'second click of a double-click keeps the dialog');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await T.sleep(50);
+    // Choose… opens it on the first type not in the list; the types grouped as the registry says
+    T.$('.ana-sec[data-sec="an"] .ana-sec-head .ana-choose-btn').click();
+    await T.sleep(30);
+    T.ok(!!T.$('.modal.ana-choose'), 'Choose… opens the dialog');
+    T.eq(sel(), 'dc', 'Choose… preselects the first type not in the list');
+    T.eq(T.$$('.ana-ch-type').map((e) => e.dataset.an), Analyses.CHOOSE_ORDER, 'every type, by group');
+    T.eq(T.$$('.ana-ch-group').map(T.txt), Analyses.GROUPS, 'group headings');
+    T.eq(T.$$('.ana-ch-type.in').map((e) => e.dataset.an), ['op', 'tran'], 'the types in the list are marked');
+    T.eq(T.$$('.ana-ch-type[aria-checked="true"]').length, 1, 'exactly one type selected (radio)');
+    T.ok(T.$('.ana-ch-form .form-row[data-key="src"] .form-label').classList.contains('req'), 'required field marked');
+    T.ok(T.$('.ana-ch-en input').checked, 'a type not yet in the list starts enabled');
+    T.ok(/no swept source/.test(issueText()), 'the issue of the draft is shown', issueText());
+    // live when: the outer sweep fields appear and disappear with the outer source
+    setv('src', 'V1'); setv('start', '0.1');
+    T.ok(!/no swept source/.test(issueText()), 'the issue follows the draft live', issueText());
+    T.ok(!shown('start2'), 'outer start hidden without an outer source');
+    setv('src2', 'V0');
+    T.ok(shown('start2') && shown('stop2') && shown('step2'), 'outer sweep fields appear live');
+    setv('start2', '1'); setv('src2', '');
+    T.ok(!shown('start2'), 'outer sweep fields disappear live');
+    // AC: the sweep variable shows and hides its fields; a typed value in a hidden field survives
+    T.$('.ana-ch-type[data-an="ac"]').click();
+    T.eq(sel(), 'ac', 'click selects AC');
+    T.ok(shown('fstart') && !shown('swsrc') && !shown('swstart'), 'ac: frequency sweep fields');
+    setv('sweep', 'source');
+    T.ok(shown('swsrc') && shown('swstart') && shown('freq') && !shown('fstart'), 'sweep variable = source DC value: its fields appear, the frequency sweep fields go');
+    T.ok(T.$('.ana-ch-form .form-row[data-key="swsrc"] .form-label').classList.contains('req'), 'the swept source is required now');
+    setv('swstart', '0.3');
+    setv('sweep', 'freq');
+    T.ok(!shown('swstart') && shown('fstart'), 'back to frequency: the sweep fields hidden');
+    setv('sweep', 'temp');
+    T.ok(shown('swstart') && field('swstart').value === '0.3' && !shown('swsrc'), 'temperature: the start typed before survived');
+    // switching types keeps the drafts
+    T.$('.ana-ch-type[data-an="dc"]').click();
+    T.eq([field('src').value, field('start').value, field('start2').value], ['V1', '0.1', '1'], 'switching types keeps the drafts');
+    T.ok(!!T.$('.ana-ch-type[data-an="dc"] .ed') && !!T.$('.ana-ch-type[data-an="ac"] .ed'), 'edited types are marked');
+    // Apply: the shown type into the list, the dialog stays, the other drafts stay drafts
+    btn('Apply').click();
+    T.ok(!!T.$('.modal.ana-choose'), 'Apply keeps the dialog open');
+    T.ok(S.analyses.dc.added === true && S.analyses.dc.enabled === true && S.analyses.dc.src === 'V1' && S.analyses.dc.start === '0.1' && S.analyses.dc.start2 === '1', 'Apply commits the shown type', JSON.stringify(S.analyses.dc));
+    T.ok(S.analyses.ac.added === false && S.analyses.ac.sweep === 'freq', 'Apply leaves the other types alone');
+    T.eq(rowKeys(), ['op', 'tran', 'dc'], 'the list behind follows Apply');
+    T.ok(T.$('.ana-ch-type[data-an="dc"]').classList.contains('in') && !T.$('.ana-ch-type[data-an="dc"] .ed'), 'dc marked in the list, no longer edited');
+    // Cancel: the AC draft is gone
+    btn('Cancel').click();
+    T.ok(!T.$('.modal-overlay') && S.analyses.ac.added === false && S.analyses.ac.sweep === 'freq' && S.analyses.ac.swstart === '', 'Cancel discards the drafts');
+    // OK: the shown type and every edited one
+    ANA.openAnalysis(null);
+    await T.sleep(30);
+    T.eq(sel(), 'tf', 'Choose… now preselects the next type not in the list');
+    T.$('.ana-ch-type[data-an="noise"]').click();
+    setv('out', 'vx'); setv('src', 'V1');
+    T.$('.ana-ch-type[data-an="ac"]').click();
+    btn('OK').click();
+    T.ok(!T.$('.modal-overlay'), 'OK closes');
+    T.eq(rowKeys(), ['op', 'tran', 'dc', 'ac', 'noise'], 'OK adds the shown type (ac) and the edited one (noise)');
+    T.ok(S.analyses.tf.added === false && S.analyses.noise.out === 'vx' && S.analyses.noise.enabled === true, 'not shown and not edited: not added; the edited values committed');
+    // Esc discards; Enter in a text field is OK
+    ANA.openAnalysis('tran'); await T.sleep(30);
+    setv('stop', '99n'); esc(); await T.sleep(30);
+    T.ok(!T.$('.modal-overlay') && S.analyses.tran.stop === '20n', 'Esc discards the typed value');
+    ANA.openAnalysis('tran'); await T.sleep(30);
+    setv('stop', '30n');
+    T.key(field('stop'), 'Enter');
+    await T.sleep(30);
+    T.ok(!T.$('.modal-overlay') && S.analyses.tran.stop === '30n', 'Enter in a text field is OK');
+    // arrow keys move the selection among the types
+    ANA.openAnalysis('op'); await T.sleep(30);
+    T.key(T.$('.ana-ch-type.sel'), 'ArrowDown');
+    T.ok(sel() === 'dc' && document.activeElement && document.activeElement.dataset.an === 'dc', 'ArrowDown: next type, focused');
+    T.key(document.activeElement, 'ArrowUp');
+    T.eq(sel(), 'op', 'ArrowUp: previous type');
+    T.key(document.activeElement, 'End');
+    T.eq(sel(), 'sp', 'End: last type');
+    esc(); await T.sleep(30);
+    // a stored value that is not in the design stays visible
+    S.analyses.noise.src = 'VGONE';
+    ANA.openAnalysis('noise'); await T.sleep(30);
+    T.ok(field('src').value === 'VGONE' && [...field('src').options].some((o) => o.value === 'VGONE' && /VGONE \(not in the schematic\)/.test(o.textContent)), 'a stored source not in the schematic stays visible');
+    T.ok(/not in the top schematic/.test(issueText()), 'and the issue says so', issueText());
+    setv('src', 'V1');
+    // the Enabled check
+    const en = T.$('.ana-ch-en input');
+    en.checked = false; en.dispatchEvent(new Event('change', { bubbles: true }));
+    btn('OK').click();
+    T.ok(S.analyses.noise.added === true && S.analyses.noise.enabled === false && row('noise').classList.contains('off'), 'Enabled off: in the list, switched off');
+    // rows: Space, Enter, double-click, Delete
+    row('ac').focus();
+    T.key(row('ac'), ' ');
+    T.ok(S.analyses.ac.enabled === false && document.activeElement === row('ac'), 'Space switches the row off, the focus stays');
+    T.key(row('ac'), ' ');
+    T.ok(S.analyses.ac.enabled === true, 'Space switches it on');
+    T.key(row('ac'), 'Enter'); await T.sleep(30);
+    T.ok(!!T.$('.modal.ana-choose') && sel() === 'ac', 'Enter opens the setup of the row');
+    esc(); await T.sleep(30);
+    row('ac').querySelector('.args').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await T.sleep(30);
+    T.ok(!!T.$('.modal.ana-choose') && sel() === 'ac', 'double-click opens the setup of the row');
+    esc(); await T.sleep(30);
+    row('ac').focus();
+    T.key(row('ac'), 'Delete');
+    T.ok(S.analyses.ac.added === false && !row('ac') && document.activeElement === row('noise'), 'Delete removes the row, the focus goes to the next one');
+    // removing and choosing again keeps the settings
+    row('noise').querySelector('.ana-row-del').click();
+    T.ok(S.analyses.noise.added === false && S.analyses.noise.out === 'vx' && S.analyses.noise.src === 'V1', 'removed: the settings are kept');
+    ANA.openAnalysis('noise'); await T.sleep(30);
+    T.ok(field('out').value === 'vx' && field('src').value === 'V1' && T.$('.ana-ch-en input').checked, 'chosen again: the kept settings, enabled');
+    btn('OK').click();
+    T.ok(S.analyses.noise.added === true && S.analyses.noise.enabled === true && S.analyses.noise.out === 'vx', 'chosen again: in the list with its settings');
+    // the dialog survives the second click of the double-click that opened it
+    row('tran').querySelector('.ana-row-edit').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    T.$('.modal-overlay').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    T.ok(!!T.$('.modal-overlay'), 'the second click of a double-click keeps the dialog');
+    esc(); await T.sleep(30);
+    // a type the simulator cannot run: dimmed with the reason, selectable, its form shows the issue
+    if (tools.xyce) {
+      ANA.setSim('xyce');
+      ANA.openAnalysis('tf'); await T.sleep(30);
+      const it = T.$('.ana-ch-type[data-an="tf"]');
+      T.ok(it.classList.contains('na') && /not available with Xyce/.test(it.title) && sel() === 'tf' && /not available with Xyce/.test(issueText()), 'Xyce: tf dimmed with the reason, selectable, issue in the form', [it.title, issueText()]);
+      esc(); await T.sleep(30);
+      ANA.setSim('ngspice');
+    }
+    S.analyses = A0; ANA.renderRight();
+    T.eq(rowKeys(), ['op', 'tran'], 'list restored');
     return T.take();
   });
 
@@ -462,5 +614,19 @@
   R.notes.log10k = { appendMs: Math.round(vol.tAppend), filterMs: Math.round(vol.tFilter) };
   await ana(async () => { ANA.showResults(); await T.sleep(50); T.ok(T.$$('.ana-res tbody tr.failed').length === 1, 'failed row in the results'); return T.take(); });
   await shot('i2_error_results');
+  // ------------------------------------------------------------ a state of an older version (no list): the enabled analyses are listed
+  await ana(async () => {
+    const old = { design: { lib: 'demo_sky', cell: 'inv_tb', view: 'schematic' }, models: [], corners: [], temps: '27', vars: [{ name: 'vdd', value: '1.8' }],
+      analyses: { op: { enabled: false }, tran: { enabled: true, stop: '7n', step: '', start: '', maxstep: '', uic: false }, dc: { enabled: false, src: '', start: '0', stop: '1.8', step: '0.01' },
+        ac: { enabled: true, type: 'dec', points: '20', fstart: '1', fstop: '10g' }, noise: { enabled: false, out: 'out', ref: '', src: '', points: '20', fstart: '1', fstop: '10g' } },
+      outputs: [], sweep: { var: '', values: '' }, options: '', includes: [], annotateOp: true, parallel: 4, simulator: 'ngspice' };
+    T.ok(!ANA.ws.write('demo_sky', 'inv_tb', 'anastate_old', 'ana', old), 'old state written');
+    ANA.load('demo_sky', 'inv_tb', 'schematic', 'anastate_old');
+    await T.sleep(100);
+    T.eq(T.$$('.ana-row').map((r) => r.dataset.an), ['tran', 'ac'], 'an old state lists exactly the analyses that were enabled');
+    T.eq(Analyses.ORDER.filter((k) => ANA.state.analyses[k].added), ['tran', 'ac'], 'old state: added = enabled');
+    T.eq(T.$$('.ana-anpills .pill').map(T.txt), ['tran 7n', 'ac 1–10G'], 'old state: run-bar pills');
+    return T.take();
+  });
   return R;
 })();

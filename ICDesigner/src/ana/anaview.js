@@ -1,12 +1,15 @@
 'use strict';
 // Pure helpers of the analysis window (no DOM; also loads in node for tests/anaview_test.js): run-matrix text,
-// analysis pills and card lines, spec parsing, result summaries (min/max/mean, pass counts, worst case), sort order,
+// analysis pills and card lines (from the registry, analyses.js), spec parsing, result summaries (min/max/mean, pass counts, worst case), sort order,
 // CSV text, netlist line classes, log filtering. Number parsing/formatting comes from ui.js through use().
 
+// eslint-disable-next-line no-undef
+const AnaViewReg = typeof Analyses !== 'undefined' ? Analyses : require('./analyses.js').Analyses;
 const AnaView = (() => {
   const SI = { parseSI: null, fmtSI: null };
-  // browser: ui.js globals; node: the test passes them
-  const use = (o) => Object.assign(SI, o);
+  const REG = AnaViewReg;
+  // browser: ui.js globals; node: the test passes them (and they go on to the analysis registry)
+  const use = (o) => { Object.assign(SI, o); REG.use(o); };
   const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
   // ------------------------------------------------------------ run matrix
@@ -24,50 +27,14 @@ const AnaView = (() => {
     return { text, total: m.total, parts };
   }
 
-  // ------------------------------------------------------------ analyses
-  // short engineering text of a SPICE number ("10g" -> "10G", "1meg" -> "1M"); unparseable text stays as typed
-  function siShort(s) {
-    const v = SI.parseSI ? SI.parseSI(s) : NaN;
-    if (Number.isNaN(v) || !SI.fmtSI) return String(s == null ? '' : s).trim();
-    return SI.fmtSI(v, '', 4).replace(' ', '');
-  }
-  // why an enabled analysis is not run (controlLines skips it): null when it runs
-  function analysisIssue(k, a) {
-    if (!a || !a.enabled) return null;
-    if (k === 'dc' && !a.src) return 'no swept source chosen: the DC sweep is not run';
-    if (k === 'noise' && !a.src) return 'no input source chosen: the noise analysis is not run';
-    return null;
-  }
+  // ------------------------------------------------------------ analyses (texts and checks come from the registry)
+  const siShort = (s) => REG.siShort(s);
+  // why an enabled analysis is not run (it is skipped): null when it runs; ctx (analyses.js) adds the design's checks
+  const analysisIssue = (k, a, ctx = null) => REG.issue(k, a, ctx);
   // run-bar pills of the enabled analyses: [{ k, text, issue }]
-  function analysisPills(an) {
-    const out = [];
-    for (const k of ['op', 'tran', 'dc', 'ac', 'noise']) {
-      const a = an[k];
-      if (!a || !a.enabled) continue;
-      let text = k;
-      if (k === 'tran') text = `tran ${siShort(a.stop)}`;
-      else if (k === 'dc' && a.src) text = `dc ${a.src === 'temp' ? 'temp' : a.src} ${siShort(a.start)}–${siShort(a.stop)}`;
-      else if (k === 'ac' || (k === 'noise' && a.src)) text = `${k} ${siShort(a.fstart)}–${siShort(a.fstop)}`;
-      out.push({ k, text, issue: analysisIssue(k, a) });
-    }
-    return out;
-  }
+  const analysisPills = (an, ctx = null) => REG.pills(an, ctx);
   // the one- or two-line argument summary of an analysis card
-  function cardLines(k, a) {
-    if (k === 'op') return ['node voltages', 'device operating points'];
-    if (k === 'tran') {
-      const l2 = [a.step ? 'step ' + a.step : 'step auto'];
-      if (a.start) l2.push('start ' + a.start);
-      if (a.maxstep) l2.push('max ' + a.maxstep);
-      if (a.uic) l2.push('uic');
-      if (a.noisefmax) l2.push('noise ' + a.noisefmax);
-      return [`stop ${a.stop}`, l2.join(' · ')];
-    }
-    if (k === 'dc') return a.src ? [a.src === 'temp' ? 'temperature' : a.src, `${a.start} → ${a.stop} step ${a.step}`] : ['(no swept source)', `${a.start} → ${a.stop} step ${a.step}`];
-    if (k === 'ac') return [`${a.type || 'dec'} ${a.points} points`, `${a.fstart} → ${a.fstop} Hz`];
-    if (k === 'noise') return [`v(${a.out}${a.ref ? ',' + a.ref : ''}) ${a.src ? 'from ' + a.src : '(no input source)'}`, `${a.points}/dec ${a.fstart} → ${a.fstop} Hz`];
-    return [''];
-  }
+  const cardLines = (k, a) => REG.cardLines(k, a);
 
   // ------------------------------------------------------------ sweep, durations
   function sweepPreview(vals) {

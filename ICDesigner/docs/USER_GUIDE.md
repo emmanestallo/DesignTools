@@ -127,11 +127,22 @@ Every workspace lists **analogLib** and **vaLib**, and the device and standard-c
 | `sw` | voltage-controlled switch | threshold, hysteresis, Ron, Roff (VACASK: no hysteresis, `vh` is the width of a smooth transition) |
 | `diode` | ideal diode | Is, n, area |
 | `iprobe` | 0 V current probe | — |
+| `port` | **RF port**: a source with the internal resistance z0 (its DC and AC voltages lie behind z0), for the S-parameter analysis and as the input source of a noise figure; top cell only | `num` (port number 1, 2, …), `z0` (port impedance, Ω, default 50), `dc` (DC voltage behind z0, default 0), `acm` (AC magnitude, default 0) |
 | `hiernet` | **hierarchical net connection**: connects its pin to a net inside a cell of the testbench through a 0 V source, so a source or probe in the testbench acts on that net; `i(V<name>)` is the current into it | `path`: instance path and net, `dut/tp` or `dut/x1/n3` (schematic instance names); a net that is a pin of its cell resolves to the net it connects to above. Top cell only; ngspice and Xyce (VACASK has no hierarchical node names: a netlist error) |
 | `gnd`, `vdd` | global ground (net 0) and a global supply net (default name `vdd`) | — |
 | `noconn` | marks a pin as intentionally open | — |
 | `a2d` | **A/D bridge** (ngspice only): analog A in, digital D out | `vth` (default `vdd/2`), `hys`, `delay` (to the digital side, default 1p) |
 | `d2a` | **D/A bridge** (ngspice only): digital D in, analog A out | `vlo`, `vhi` (default `vdd`), `tr`, `tf` |
+
+**RF port.** Number the ports of a testbench 1, 2, … without gaps or repeated numbers; the S-parameter analysis names its input and output port (see [9](#analyses)). A port inside a cell is a netlist error, and LVS does not compare ports. The netlist line depends on the simulator:
+
+| Simulator | Netlist of a port `P1` (num 1, z0 50, AC magnitude 1) between `in` and ground | Behaviour |
+|---|---|---|
+| ngspice | `VP1 in 0 dc 0 ac 1 portnum 1 z0 50` | ngspice's RF port: a Thevenin source of resistance z0 in op, dc, ac and tran; z0 adds no noise. The S-parameter analysis renumbers the ports in the deck so that the chosen input is port 1 and the output port 2, and renames the results back to the designer's numbers |
+| Xyce | a V source behind a VCCS on its own terminals with the conductance 1/z0 | the same Thevenin source with a noiseless z0 (Xyce has no S-parameter analysis) |
+| VACASK | a V source behind a resistor z0 with `noisy=0` | the same Thevenin source with a noiseless z0 |
+
+A port of DC 1 V into a 50 Ω load gives v = 0.5 V in op and AC with all three simulators (`tests/t_ananf.js`).
 
 Parameter values are SPICE numbers (`1k`, `2.5e-12`, `10meg`, `5ns`) or expressions of design variables (`vdd/2`, `1-ideal`, `0.5/fck`). A value that is a single number with an optional suffix is written as it is; any other value is written in braces (`{1-ideal}`), also when it starts with a digit, so ngspice and Xyce read it as an expression. A value already in braces is kept.
 
@@ -404,7 +415,7 @@ A **config** view chooses, for each cell or each instance, the view used in simu
 
 Open it from the schematic toolbar, the Library Manager (cell menu **Analysis (ANA)…** or Details) or the editor's Tools menu. Its setup is saved per cell in a state view (a view of type `ana`; the default one is `anastate`): Session > Save State (Ctrl+S), at the start of every run, and on closing when asked. Every save writes the state view that is loaded, which the title bar names (`state anastate_b`); a named state opened from the Library Manager or with Session > Load State… is saved into itself, and Session > Save State As… writes another view and makes it the loaded one.
 
-From top to bottom the window holds the title bar with the menus and the **Run** button, the **run bar**, the **run map** (with two or more runs), the **setup panel** (left) beside the **analyses** and the **outputs table** (right), the **bottom panel** with the Log, Netlist and Results tabs, and the status bar. Splitters resize the setup panel and the bottom panel; in a small window these two give up space first.
+From top to bottom the window holds the title bar with the menus and the **Run** button, the **run bar**, the **run map** (with two or more runs), the **setup panel** (left) beside the **list of chosen analyses** and the **outputs table** (right), the **bottom panel** with the Log, Netlist and Results tabs, and the status bar. Splitters resize the setup panel and the bottom panel; in a small window these two give up space first.
 
 ### Title bar and menus
 
@@ -415,7 +426,7 @@ From top to bottom the window holds the title bar with the menus and the **Run**
 |---|---|
 | Session | Save State (Ctrl+S, into the loaded state view), Save State As…, Load State…, Reload State, Reset to Defaults, Open Simulation Folder, Close |
 | Setup | Simulator Options… (`.options` text, Parallel runs, ngspice threads per run, run time limit, extra `.include` files, ngspice control lines before and after the analyses), Reset Model Libraries |
-| Analyses | the dialog of each analysis |
+| Analyses | **Choose…** (the Choose Analyses dialog), then the chosen analyses, each with a check mark when it is enabled; an entry opens the dialog on that analysis |
 | Variables | Copy from Cellview, Add Variable… |
 | Outputs | Add Expression…, Add Signals from the Schematic…, the measurement templates, Delete All Outputs |
 | Simulation | Netlist and Run (F5), Stop, Netlist (show) |
@@ -427,7 +438,7 @@ From top to bottom the window holds the title bar with the menus and the **Run**
 
 - **Simulator switch** (ngspice, Xyce, VACASK): the simulator of the next run (see [10](#10-simulators-ngspice-xyce-and-vacask)). A simulator that is not installed carries a warning sign and cannot be chosen; its path is set in the Library Manager under Tools > Settings. The switch is locked during a run.
 - **Run-matrix pill**: corners × temperatures × sweep values and the number of runs, for example `3 corners × 3 temps = 9 runs`, or `1 run · nominal`. Factors of 1 are left out. A click lists the runs (the first 40).
-- **Analysis pills**: one per enabled analysis with its range (`tran 20n`, `ac 1M–100G`). An enabled analysis that cannot run carries a warning sign and is counted in an **n incomplete** pill (see [Analyses](#analyses)).
+- **Analysis pills**: one per chosen and enabled analysis with its range (`tran 20n`, `ac 1M–100G`, `sp vs VG DC @2.4G`). An enabled analysis that cannot run carries a warning sign and is counted in an **n incomplete** pill (see [Analyses](#analyses)); without any, a **no analysis** pill.
 - **Run state** (right end):
   - before the first run: `ready` and the F5 key;
   - during a run: a progress bar of the finished runs, `running d/n` (with the number of runs active in parallel), the elapsed time and the Esc key;
@@ -452,21 +463,109 @@ The SETUP header has **Collapse all sections** and **Expand all sections**. A cl
 
 ### Analyses
 
-The ANALYSES section has one card per analysis. A card has an on/off switch, the analysis name, an edit button and one or two lines with its arguments. A click on the card (or Enter) opens its dialog; the switch only enables or disables it. The badge counts the enabled analyses.
+![Choose Analyses dialog on S-parameters, as Run asks for the ports](screenshots/64_ana_choose_sp_ports.png)
 
-| Analysis | Dialog fields |
-|---|---|
-| DC operating point | annotate the schematic |
-| Transient | stop time, step (print; empty: stop/1000), start (save after), maximum step, use initial conditions (uic); Noise fmax, fmin and seed (transient noise, VACASK only), Noise LTE floor (VACASK's `tran_noiselte`, see [10](#10-simulators-ngspice-xyce-and-vacask)) |
-| DC sweep | swept source (an independent source of the top schematic, or temperature), start, stop, step |
-| AC | dec/oct/lin, points, start and stop frequency |
-| Noise | output node, reference node (empty: ground), input source, points per decade, start and stop frequency |
+The ANALYSES section lists the **chosen analyses**, one row each: the on/off switch, the name, the arguments on one line (the tooltip gives the full text), a warning pill when the analysis cannot run (the tooltip gives the reason), **Set up** (pencil) and **Remove** (×). The header holds **Choose…** and the badges **n enabled** and **n incomplete**. A new state lists the DC operating point and the transient.
 
-A **DC sweep** without a swept source and a **Noise** analysis without an input source are not run. Their cards show the warning *no swept source chosen* or *no input source chosen*, and the section badge and the run bar show **n incomplete**.
+- **Rows:** double-click or Enter opens the setup; Space switches the analysis on or off; Delete removes it; ↑ and ↓ move between the rows.
+- **Remove** takes the analysis out of the list and switches it off; its settings are kept for the next time it is chosen.
+- **What runs:** only an analysis that is in the list and enabled. A state saved before the list existed lists the analyses that were enabled.
+- **Empty list:** a short note with **Choose…**.
+
+**Choose Analyses dialog.** One dialog chooses the analyses and sets them up. It opens from **Choose…**, from the pencil, Enter or a double-click on a row, and from the Analyses menu.
+
+- **Types (left):** the ten analysis types under the headings DC, Time domain, Small signal, and RF and noise; exactly one is selected. A check mark marks a type in the list, a dot a type edited in this dialog. A type the selected simulator does not run is dimmed, with the reason in its tooltip; it can still be selected and set up, and its form shows the issue. ↑, ↓, Home and End move the selection; Tab moves into the form.
+- **Form (right):** the one-line description of the type, **Enabled**, and its fields. A field that does not apply to the current values is hidden and appears as soon as it does: the outer-sweep fields of the DC sweep once an outer source is chosen, the sweep fields once the sweep variable is not the frequency. A value typed in a hidden field is kept.
+- **Selects** list the design's elements: the independent sources, the ports as `P1 (1)` (instance and port number), the analogLib resistors and the design variables. A stored value that is no longer in the design stays selected and reads `VG (not in the schematic)`.
+- **Checks:** required fields carry a `*`. The line under the form gives the issue of the current values, or *Complete: it runs with ngspice*. A long form scrolls inside the dialog.
+- **Drafts:** each type keeps its own values while the dialog is open, so switching between types loses nothing.
+- **Buttons:** **OK** (or Enter in a field) puts the shown type and every edited type into the list and closes; **Apply** puts the shown type into the list and keeps the dialog open; **Cancel** (or Esc) discards every change. Choose… opens the dialog on the first type that is not in the list; a type chosen for the first time starts enabled.
+
+**Analyses and their fields** (`*`: required)
+
+| Analysis | Group | Fields | Simulators |
+|---|---|---|---|
+| DC operating point | DC | Annotate the schematic | ngspice, Xyce, VACASK |
+| DC sweep | DC | Sweep `*` (a source of the top schematic, or temperature), start, stop, step; Outer sweep (a second source or temperature), outer start, stop, step | ngspice, Xyce, VACASK; outer sweep ngspice only |
+| Transfer function | DC | output node, reference node (empty: ground), input source `*` | ngspice |
+| Sensitivity | DC | output node, reference node, Analysis: DC, or AC over frequency (dec/oct/lin, points, start and stop frequency) | ngspice |
+| Transient | Time domain | stop time, step (print; empty: stop/1000), start (save after), maximum step, use initial conditions (uic); Noise fmax, fmin, seed and LTE floor (transient noise, VACASK only, see [10](#10-simulators-ngspice-xyce-and-vacask)) | ngspice, Xyce, VACASK |
+| AC | Small signal | sweep variable and its fields (below); the input source needs an AC magnitude | ngspice, Xyce, VACASK; other sweep variables ngspice only |
+| Pole-zero | Small signal | input node + `*` and −, output node + `*` and − (empty −: ground), transfer function (voltage gain `vol`, transimpedance `cur`), find (poles and zeros, poles, zeros) | ngspice |
+| Noise | RF and noise | output node, reference node, input source `*`, sweep variable and its fields | ngspice, Xyce, VACASK; other sweep variables ngspice only |
+| Noise figure | RF and noise | output node, reference node, input source `*`, source resistor `*` (not with a port as the input), load resistor (its noise is left out), source noise temperature (simulation temperature or 290 K), sweep variable and its fields | ngspice |
+| S-parameters | RF and noise | input port, output port (`*` with noise), Noise (NF, NFmin, Rn, sopt), sweep variable and its fields | ngspice |
+
+**Sweep variable** (AC, Noise, Noise figure, S-parameters)
+
+- **frequency:** dec, oct or lin; points (per decade, per octave, or in total); start and stop frequency.
+- **source DC value**, **design variable** or **temperature:** the analysis runs at one **Frequency**, once per value of the swept quantity. The values are start, stop and step (stop included; the step may be negative when it leads from start to stop) or a list (`0.4 0.5 0.6`, which replaces start, stop and step); at most 1000 values.
+- **Restored afterwards:** the swept quantity gets its netlisted value back after the sweep, so the analyses after it see the circuit as netlisted. A source sweep sets the source with `alter`, a design-variable sweep the parameter with `alterparam` and `reset` (the model files are not read again), a temperature sweep `option temp`.
+- **Result:** one plot against the swept quantity, whose scale is named after it: the source name in lower case (`vg`, in V; a current source in A), the variable name (no unit), or `temp` (°C). `frequency` remains a vector of the plot.
+- The sweep variables other than the frequency are ngspice only.
+
+**Noise figure (nf).** The noise figure is computed from ngspice's noise analysis and its per-device contributions; output node and input source are those of a noise analysis.
+
+- **Source resistor method:** the input source's series resistor, an analogLib resistor of the top schematic, is the source: F = (N_tot − N_load) / N_Rs, with N_Rs that resistor's own noise at the output.
+- **Port method:** an RF port as the input source; its z0 is the source resistance. ngspice's port is noiseless, so its noise 4kT·z0·|H|² is added: F = (N_tot − N_load + N_s) / N_s.
+- **AC magnitude:** the noise input source needs one (for example 1); ngspice aborts the noise analysis without it.
+- **Load resistor** (optional): an analogLib resistor at the output whose noise is left out of F, as the load of a 50 Ω measurement is.
+- **Source noise temperature:** ngspice refers the source noise to the **simulation temperature** (27 °C = 300.15 K by default). **290 K (standard)** refers it to T0 = 290 K: F290 = 1 + (F − 1)·T/290; the added noise stays the same.
+
+**S-parameters (sp).** ngspice's `sp` analysis between all RF ports of the top schematic gives S, Y and Z by the ports' own numbers. With **Noise** on, it also gives, from the input port to the output port:
+
+- **nf:** the noise figure (dB) with the input port's z0 as the source;
+- **nfmin:** the minimum noise figure (dB), reached with the optimum source;
+- **rn:** the equivalent noise resistance (Ω): how fast F rises when the source moves away from the optimum;
+- **sopt:** the optimum source reflection coefficient Γopt (complex, referred to z0).
+
+With linear noise factors (F = 10^(NF/10)), a source of reflection coefficient Γs gives F = Fmin + 4·(Rn/Z0)·|Γs − Γopt|² / ((1 − |Γs|²)·|1 + Γopt|²). For the port's own source, Γs = 0:
+
+**F = Fmin + 4·(Rn/Z0)·|Γopt|² / |1 + Γopt|²**
+
+`tests/nf_check.js` checks this relation within 0.01 dB. Like the noise figure at the simulation temperature, sp's nf refers the source noise to the simulation temperature, not to 290 K. ngspice takes port 1 as the noise input and port 2 as the output: the deck numbers the chosen input port 1 and the output port 2, and the results are renamed back to the designer's numbers. Choosing the output port as the input gives the noise of the reverse direction.
+
+**Result vectors**
+
+| Analysis | Result | Vectors |
+|---|---|---|
+| Noise figure | `nf` (plot *Noise Figure*) | the scale (frequency or the swept quantity); `nf` (dB); `nfactor` (linear F); `onoise` (output noise density of the source and the circuit, the load left out, V/√Hz); `inoise` (onoise/gain, at the input source); `gain` (\|H\| from the input source to the output); `onoise_src` (the source's part of onoise); `onoise_load` (the load's density, left out); `tkelvin` (the temperature of each point, K) |
+| S-parameters | `sp` | `s_i_j`, `y_i_j`, `z_i_j` (complex, by the designer's port numbers); with noise `nf`, `nfmin` (dB), `rn` (Ω), `sopt` (complex) and `cy_i_j` (the noise correlation matrix, without a unit) |
+| Transfer function | `tf` (one point) | `transfer_function` (output/input), `input_impedance` (at the source, Ω), `output_impedance` (at the output, Ω) |
+| Pole-zero | `pz` (one point, complex) | `pole_1`, `pole_2`, …, `zero_1`, … in rad/s |
+| Sensitivity | `sens` | `v(<element>)` and `v(<element>:<parameter>)`, the derivative of the output by the element's value or parameter, for example `v(r1)`; one point at DC, against frequency with AC |
+| AC, Noise against a sweep | `ac`, `noise` | the vectors of the frequency sweep, against the swept quantity |
+
+Example expressions: `transfer_function` and `output_impedance`; `real(pole_1)/6.2832` (the real part of the first pole, in Hz); `ymin(nfmin)` and `xmin(nfmin)` (the lowest NFmin and the swept value where it occurs); `db20(s_2_1)`; `mag(sopt)`; `value(nf, 2.4g)`.
+
+**Asking at Run.** Before anything is netlisted, Run (F5) looks for an analysis in the list that is enabled, runs with the selected simulator and has a required field unset. It opens the Choose Analyses dialog on that analysis, with a message on top that says what is missing (*S-parameters: choose the input port and the output port*) and the missing fields marked.
+
+- **OK** with the fields set continues the run; the next incomplete analysis is asked in turn, in the order of the list. OK with a field still unset keeps the dialog open.
+- **Cancel** stops the run before any simulator starts; the Log says why (*run cancelled, no simulator started: …*).
+- **Fields asked for:** the S-parameter ports (with noise, or when one of them is chosen), the swept source of the DC sweep, the input source of Noise, Noise figure and Transfer function, the source resistor of a noise figure with a voltage source as the input, the swept source or design variable of a sweep, and the nodes of Pole-zero.
+- **When the design cannot supply a value,** no form opens: a message box says what to do. For the S-parameters with fewer than two ports it reads *Place a port (analogLib port) at the input and one at the output of the testbench, number them 1 and 2*, with the choices **Run without S-parameters** (the other analyses run) and **Cancel**.
+- **Other issues** (an analysis the selected simulator does not run, a port that is no longer in the schematic, a sweep without values) keep their warning in the list; the analysis is skipped and the Log names it (*S-parameters is not run: …*).
+
+**Worked example: NFmin against the gate voltage of an LNA.** The demo testbench `demo_ihp lna_tb` is a common-source stage with an IHP `sg13_lv_nmos`: port P1 (number 1, 50 Ω, AC magnitude 1) at the input through a DC block, port P2 (number 2, 50 Ω) at the output, ideal inductors as gate and drain feeds, VG = `vgs` and VDD = `vdd` = 1.2 V.
+
+![LNA testbench lna_tb with the ports P1 and P2](screenshots/65_lna_testbench.png)
+
+1. Place two `port` instances in the testbench, one at the input and one at the output, and number them 1 and 2.
+2. In the Analysis window, **Choose…** › **S-parameters**: Noise on, Input port `P1 (1)`, Output port `P2 (2)`, Sweep variable *source DC value*, Frequency `2.4g`, Swept source `VG`, start `0.4`, stop `1.2`, step `0.025` (33 points). OK.
+3. Add the outputs `nfmin` and `db20(s_2_1)` (waveforms against VG) and `ymin(nfmin)` and `xmin(nfmin)` (numbers).
+4. Run. With the ports left unset in step 2, Run asks for them (figure at the top of this section).
+
+Result (ngspice-47, IHP tt models, 27 °C): `ymin(nfmin)` = 0.0707 dB at `xmin(nfmin)` = 0.925 V; at that bias `value(db20(s_2_1), xmin(nfmin))` = 3.60 dB and `value(rn, xmin(nfmin))` = 63.2 Ω. The NF at 50 Ω (`nf`) is 3.55 dB there; its lowest value, 3.48 dB, equals that of a Noise figure analysis with P1 as the input source, swept the same way, which finds it at VG = 1.025 V (`tests/t_ananf.js`, `tests/nf_check.js`).
+
+![Analysis window after the NFmin sweep](screenshots/66_ana_nfmin_sweep.png)
+
+![nfmin, the NF at 50 Ω and db20(s_2_1) against VG, cursor A at 0.925 V](screenshots/67_wave_nfmin.png)
+
+> **Caveat on the numbers.** They come from a bare PDK transistor model without gate resistance and without layout parasitics (gate and source routing, pad and ESD capacitance), with ideal inductors. A real device and layout reach an NFmin far above 0.07 dB. Use the example to compare bias points and sizes, not as an achievable noise figure.
 
 ### Outputs
 
-An output has a **name**, an **expression**, an **analysis** (`auto`, or one of `tran`, `dc`, `ac`, `noise`, `op`), a **spec** and a **Plot** switch. With `auto`, the output uses the first of tran, ac, dc, noise and op whose results hold every signal of the expression.
+An output has a **name**, an **expression**, an **analysis** (`auto`, or one of `tran`, `dc`, `ac`, `noise`, `nf`, `sp`, `tf`, `pz`, `sens`, `op`), a **spec** and a **Plot** switch. With `auto`, the output uses the first of tran, ac, dc, noise, nf, sp, tf, sens, pz and op whose results hold every signal of the expression and every bare vector name it uses (`nfmin`, `s_2_1`; design variables do not count). One-point results (op, tf, pz, DC sensitivity) give numbers; a complex one gives its real part unless the expression takes `real`, `imag` or `mag` itself.
 
 The OUTPUTS header shows the number of outputs and has these buttons:
 
@@ -509,7 +608,7 @@ Example: `cross(v(out), vdd/2, 1, "fall") - cross(v(in), vdd/2, 1, "rise")`. An 
 
 ### Running
 
-- **Run** (F5) saves the state, then runs every combination of corner × temperature × sweep value, several in parallel (Setup > Simulator Options > Parallel runs, default 4). The bottom panel shows the Log while the runs proceed.
+- **Run** (F5) first asks for the required fields the analyses leave unset (see [Asking at Run](#analyses)), saves the state, then runs every combination of corner × temperature × sweep value, several in parallel (Setup > Simulator Options > Parallel runs, default 4). The bottom panel shows the Log while the runs proceed.
 - **Simulator Options** also hold:
   - **ngspice threads per run**: ngspice's OpenMP threads (`set num_threads` in the deck, before the analyses; the installed `spinit` sets 8, which the environment alone does not override). Empty (the default): 1 thread per run when several runs go in parallel, and ngspice's own setting (the `spinit`'s) for a single run. A number sets it for every run. When the deck sets a thread count, the simulator process also gets `OMP_NUM_THREADS` and `OMP_WAIT_POLICY=passive`, so waiting threads sleep instead of spinning. Measured on 16 cores (`t_simfix.js`, 20 IHP inverters, four runs): four in parallel with the default use 1.06 times the CPU time of four sequential one-thread runs in 0.29 times the wall time; with 4 threads each (cores divided by runs) 2.2 times the CPU for about the same wall time;
   - **Run time limit (s)**: empty (the default) means no limit, a run goes on until it ends or is stopped; a number stops each simulator process after that many seconds (the run fails with *timeout* and the Log says why);
@@ -550,6 +649,17 @@ The status bar shows the state (`ready`, `running d/n`, `k/n ok`), the elapsed t
 - one deck per run, with all analyses in its `.control` block;
 - the PDK's `.spiceinit` (SKY130: `ngbehavior=hsa`; IHP: the OSDI models PSP 103, R3 and MOSVAR);
 - Verilog-A through OSDI, and Verilog blocks through Icarus.
+
+**Analyses by simulator.** An analysis that the selected simulator does not run stays in the list with a warning and is skipped (see [Analyses](#analyses)).
+
+| Analysis | ngspice | Xyce | VACASK |
+|---|---|---|---|
+| DC operating point, Transient | yes | yes | yes (with transient noise) |
+| DC sweep | yes, with an outer source | yes, one source | yes, one source |
+| AC, Noise against frequency | yes | yes | yes |
+| AC, Noise against a source, a design variable or the temperature | yes | no | no |
+| Transfer function, Pole-zero, Sensitivity | yes | no | no |
+| Noise figure, S-parameters | yes | no | no |
 
 **Xyce**: choose **Xyce** in the simulator switch of the Analysis window's run bar.
 
@@ -611,6 +721,8 @@ File › Open File… also opens Touchstone version 1 S-parameter files (`.s1p`,
 - **Graph tabs:** one **sweep graph** per analysis (Transient, AC, DC, Noise), whose x axis is the analysis' sweep variable (time, frequency, the swept source), and one **X-Y graph** per abscissa (`X-Y · v(in)`). A tab shows the number of traces; × closes the graph with its traces.
 - **Strips** are stacked plots that share the x axis, each with its own y axis. Dragging the gap between two strips shares their height differently. The active strip, marked at its left edge, receives the traces added in Overlay mode and the Log Y command.
 - **Axes** use engineering notation, with the SI prefix in the axis title: `time (ns)`, `voltage (mV)`. A strip with traces of different units is titled `mixed units: V, A`. AC and noise graphs start with a logarithmic x axis, noise strips with a logarithmic y axis.
+- **Swept results:** an AC, Noise, Noise figure or S-parameter result against a source's DC value, a design variable or the temperature (see [Analyses](#analyses)) gets its own graph with a **linear** x axis named after the swept quantity and in its unit: `vg (V)`, `temp (°C)`, a design variable without a unit. The same analysis against frequency stays in a graph with a logarithmic frequency axis.
+- **Nested DC sweep:** a DC sweep with an outer source is drawn as one curve per outer value, without the line back from the end of one sweep to the start of the next. The trace is still one waveform made of the concatenated sweeps: cursors, hover, the trace table and the measurements (`ymax`, `cross`, `value`, …) run over the concatenated data. `ymax` and `ymin` cover all curves; a look-up by x (a cursor value, `value(w, x)`) assumes one monotonic sweep and can return the point of any of the curves. Measure one curve in a run of its own (the outer value as a parametric sweep instead).
 - **Colours:** a trace takes the lowest free slot of an 8-colour palette, which has one variant for dark and one for light themes. Traces 9 to 16 are dashed and 17 to 24 dotted, so that no trace is identified by colour alone. In a multi-run plot every run keeps its colour in all strips.
 - **Complex (AC) traces** are shown in dB20; the Trace menu switches a trace to Phase, Magnitude, Real or Imaginary. For magnitude and phase in two strips, add `ph(v(out))` with the calculator.
 - **Legend chips** at the top left of each strip show the line sample, the name, the mode of a complex trace and the value at the mouse position. A click on a chip selects its trace; Alt+click shows that trace alone, and a second Alt+click shows all again. Chips that do not fit are collapsed into `+N more`.
@@ -1165,6 +1277,7 @@ The fields are the library paths of `icd.json`, and the model files (`models[].f
 - `t_ihp_regen.js` runs Regenerate Device Layouts on a three-level IHP hierarchy (a planted wrong-size MIM layout generated again and measured, the report counts, a device the PCell cannot draw, an imported GDS cell, the redraw of open views in two editor windows) and checks that LVS lists the length of a wrong-size device inside an imported cell with both values; `node tests/devicetree_test.js` checks the hierarchy walk behind it without the app (visit order, shared device layouts, a diamond, a cycle, a self-instance, missing and imported views).
 - `t_ihp_rf.js` takes `inductor3`, `inductor2` and `sg13_hv_svaricap` through layout, DRC and LVS (with planted mismatches, and all eight orientations), compares the varactor's C(V) with a hand-written ngspice netlist and checks the inductor estimate; `node tests/ihp_rf_test.js` checks their symbols, netlist lines and PCell parameters without the app.
 - `t_ihp_lvs.js` measures IHP device layouts from the generated GDS (MIM plates, poly resistors with 0 to 7 bends, MOSFET fingers, varactor sizes) and checks the refused ones, the plain LVS of each one-device cell, planted parameter errors and their listing, the resistance of extracted bent resistors, Check and Save, the pin warnings, the top-level label rule (a swapped pin under a block's own label) and the ports of a devices-only extraction; `node tests/ihp_lvs_test.js` checks the resistor LVS lines, the Check and Save rules, the PCell parameters and the cache key without the app.
+- `t_ananf.js` runs the noise figure and S-parameter analyses on the IHP LNA (`demo_ihp lna_tb`), the other new analyses, the RF port with every simulator, an old state, and asking at Run (Cancel, the ports chosen, a testbench without ports); `node tests/analyses_test.js` checks the analysis registry (control lines, checks, the list of chosen analyses and its migration, the questions at Run) and `node tests/nf_check.js <out-dir>` the noise figure and NFmin against analytic cases and single-point decks.
 - `node tests/expr_test.js`, `node tests/wave_math_test.js`, `node tests/touchstone_test.js` and `node tests/anaview_test.js` check the expression evaluator (with `yvsy`), the plot arithmetic (ticks, statistics, decimation), the Touchstone parser and its S → Z/Y conversions, and the Analysis window's helpers without the app.
 - `node tests/storedpath_test.js` checks the stored form of paths in workspace files (`$PDK_ROOT/...`, workspace-relative, absolute) against hand-written cases and Node's `path` module on random paths; `tests/storedpath_app.sh <out>` runs `t_storedpath.js` three times with two PDK roots (save under one, load and simulate under the other, and a state file in the old absolute form).
 
@@ -1182,6 +1295,13 @@ The fields are the library paths of `icd.json`, and the model files (`models[].f
   - digital-only nets are not in the raw file (plot their bridged analog nets);
   - two cells cannot define modules of the same name;
   - at most 32 bits per port.
+- **Analyses**:
+  - Transfer function, Pole-zero, Sensitivity, Noise figure, S-parameters and the sweep variables other than frequency run with ngspice only (see [10](#10-simulators-ngspice-xyce-and-vacask));
+  - Sensitivity runs only for designs of analogLib devices without RF ports: ngspice-47's sensitivity analysis fails on the PDK transistor models (IHP OSDI and SKY130 BSIM4) and on RF ports;
+  - Pole-zero runs last in the deck: after a pole-zero analysis on OSDI devices (IHP) ngspice-47 stops at the next analysis. The control lines after the analyses (Simulator Options) therefore come after the pole-zero analysis; an analysis started there on an IHP design fails the same way;
+  - distortion and periodic steady state are not offered: ngspice's distortion analysis returns zeros for the MOS models of both PDKs, and the ngspice build has no periodic steady-state analysis;
+  - a design-variable sweep (AC, Noise, Noise figure, S-parameters) resets the circuit at every point, which discards `alter` commands of the control lines before the analyses;
+  - the swept analyses and the S-parameter port renumbering are done in the ngspice control language and in ICDesigner's post-processing; the raw files of the single points (`<analysis>_sweep.raw`) stay in the run folder.
 - **Xyce**: no Verilog blocks, A2D/D2A cells or ngspice control lines; SKY130 has no Xyce model library in ICDesigner. Xyce names the nodes inside subcircuits `xdut:tp`; its raw files are rewritten with ngspice's names (`xdut.tp`), so nets inside cells added as signals work with both.
 - **Layout**:
   - SKY130 KLayout PCells need gdsfactory, so SKY130 devices come from Magic;

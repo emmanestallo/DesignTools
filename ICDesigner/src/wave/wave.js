@@ -7,7 +7,8 @@
 // drawn in sample order, cursors and hover are values of the sweep parameter). Pure math (ticks, axis labels, statistics, decimation, colour slots) is in plotmath.js.
 
 const PM = PlotMath;
-const KIND_LABEL = { tran: 'Transient', ac: 'AC', dc: 'DC', noise: 'Noise', noiseint: 'Noise (integrated)', op: 'Operating point', sp: 'S-Parameters' };
+const KIND_LABEL = { tran: 'Transient', ac: 'AC', dc: 'DC', noise: 'Noise', noiseint: 'Noise (integrated)', op: 'Operating point', sp: 'S-Parameters', nf: 'Noise figure',
+  tf: 'Transfer function', pz: 'Pole-zero', sens: 'Sensitivity' };
 const TOUCHSTONE = /\.s\d+p$/i;
 const XUNIT = { time: 's', frequency: 'Hz', temp: '°C' };
 const WIDTH = { thin: 1, normal: 1.5, bold: 2.5 };
@@ -86,7 +87,9 @@ const Wave = {
       const u8 = Host.fs.readBinary(p);
       if (!u8) continue;
       try {
-        const pls = TOUCHSTONE.test(p) ? [Touchstone.toPlot(Touchstone.parse(new TextDecoder().decode(u8), { name: p }), { title: Host.path.basename(p) })] : Raw.parse(u8);
+        const ts = TOUCHSTONE.test(p);
+        const pls = ts ? [Touchstone.toPlot(Touchstone.parse(new TextDecoder().decode(u8), { name: p }), { title: Host.path.basename(p) })] : Raw.parse(u8);
+        if (ts) for (const pl of pls) pl.touchstone = true;
         for (const pl of pls) { const k = Raw.kind(pl); if (!plots[k]) plots[k] = pl; else plots[k + '_' + Object.keys(plots).length] = pl; }
       } catch (e) { toast(`cannot read ${f}: ${e.message}`, 'error'); }
     }
@@ -155,19 +158,24 @@ const Wave = {
   exprOf(name) { return /^[vi]\(/.test(name) ? name : /#branch$/.test(name) ? `i(${name.replace(/#branch$/, '')})` : name; },
 
   // the graph for waveforms of an analysis kind: ordinary (xy == null) or X-Y with the abscissa named xy
-  graphFor(kind, xy = null, create = true) {
-    const match = (x) => x.kind === kind && (xy == null ? !x.xy : x.xy && x.xname === xy.xname);
+  // sweep: { xname, touchstone } of the trace's plot: an ordinary graph holds one abscissa (a small-signal result against
+  // frequency and one against a swept bias are two graphs); log x for frequency sweeps of simulations (Touchstone files
+  // stay linear), linear for a swept bias or temperature
+  graphFor(kind, xy = null, create = true, sweep = null) {
+    const xn = sweep && sweep.xname ? sweep.xname : null;
+    const match = (x) => x.kind === kind && (xy == null ? !x.xy && (!x.xn || !xn || x.xn === xn) : x.xy && x.xname === xy.xname);
     let g = this.active && this.graphs.includes(this.active) && match(this.active) ? this.active : this.graphs.find(match);
     if (!g && create) {
+      const flog = ['ac', 'noise', 'nf', 'sp', 'sens'].includes(kind) && (xn == null ? kind !== 'sp' : xn === 'frequency') && !(sweep && sweep.touchstone);
       g = xy ? { id: 'g' + this.seq++, kind, xy: true, xname: xy.xname, xunit: xy.xunit, pname: xy.pname, strips: [], xr: null, xlog: false, hist: [] }
-        : { id: 'g' + this.seq++, kind, strips: [], xr: null, xlog: kind === 'ac' || kind === 'noise', hist: [] };
+        : { id: 'g' + this.seq++, kind, xn, strips: [], xr: null, xlog: flog, hist: [] };
       this.graphs.push(g);
     }
     return g;
   },
   newStrip(g, kind = g.kind) { const s = { id: 's' + this.seq++, traces: [], ylog: kind === 'noise' && !g.xy, yr: null, h: 1 }; return s; },
   graphLabel(g) {
-    if (!g.xy) return KIND_LABEL[g.kind] || g.kind;
+    if (!g.xy) return (KIND_LABEL[g.kind] || g.kind) + (g.xn && ['ac', 'noise', 'nf', 'sp'].includes(g.kind) && g.xn !== 'frequency' ? ` vs ${g.xn}` : '');
     const dup = this.graphs.some((o) => o !== g && o.xy && o.xname === g.xname);
     return `X-Y · ${g.xname}${dup ? ` (${KIND_LABEL[g.kind] || g.kind})` : ''}`;
   },
@@ -194,13 +202,13 @@ const Wave = {
     if (!Expr.isW(w)) { this.calcResult(expr, w); return null; }
     // X-Y waveforms (yvsy) go to the X-Y graph of their abscissa; the analysis kind stays the one evaluated on
     const xyInfo = w.xy ? { xname: w.xname || 'x', xunit: this.varUnit(plot, w.xname) ?? w.xunit ?? '', pname: w.pname || plot.vars[0].name } : null;
-    const g = this.graphFor(kind, xyInfo);
+    const g = this.graphFor(kind, xyInfo, true, { xname: w.xname, touchstone: !!plot.touchstone });
     let s = strip && g.strips.includes(strip) ? strip : (newStrip || !g.strips.length ? null : (this.curStrip && g.strips.includes(this.curStrip) ? this.curStrip : g.strips[g.strips.length - 1]));
     if (!s) { s = this.newStrip(g, kind); g.strips.push(s); }
     const id = 't' + this.seq++;
     if (slot == null) slot = PM.lowestFreeSlot(new Set(this.graphTraces(g).map((t) => t.slot)));
     this.traces.set(id, { id, label: label || expr, expr, ds: ds.id, kind, xy: !!w.xy, slot, color: null, cslot: null, style: null, width: 'normal', visible: true,
-      mode: mode || (w.im ? 'db' : 'real'), wave: w, unit: this.unitFor(plot, expr, w) });
+      mode: mode || (w.im ? 'db' : 'real'), wave: w, unit: this.unitFor(plot, expr, w), xunit: w.xname === plot.vars[0].name ? Raw.unitOf(plot.vars[0].type) : null });
     s.traces.push(id);
     this.curStrip = s;
     this.active = g;
@@ -649,13 +657,15 @@ const Wave = {
         for (let i = 0; i < x.length; i++) { const v = y[i]; if (x[i] >= xr[0] && x[i] <= xr[1] && Number.isFinite(v) && (!s.ylog || v > 0)) { if (v < a) a = v; if (v > b) b = v; } }
         continue;
       }
-      const [x, y] = PM.ascending(t.wave.x, this.traceY(t));
-      const st = PM.windowStats(x, y, xr[0], xr[1]);
-      if (!st) continue;
-      if (s.ylog) {
-        const [i0, i1] = PM.indexRange(x, xr[0], xr[1]);
-        for (let i = i0; i <= i1; i++) { const v = y[i]; if (v > 0 && Number.isFinite(v) && x[i] >= xr[0] && x[i] <= xr[1]) { if (v < a) a = v; if (v > b) b = v; } }
-      } else { if (st.min < a) a = st.min; if (st.max > b) b = st.max; }
+      for (const [p, q] of this.segmentsOf(t)) {
+        const [x, y] = PM.ascending(...this.segArrays(t, p, q));
+        const st = PM.windowStats(x, y, xr[0], xr[1]);
+        if (!st) continue;
+        if (s.ylog) {
+          const [i0, i1] = PM.indexRange(x, xr[0], xr[1]);
+          for (let i = i0; i <= i1; i++) { const v = y[i]; if (v > 0 && Number.isFinite(v) && x[i] >= xr[0] && x[i] <= xr[1]) { if (v < a) a = v; if (v > b) b = v; } }
+        } else { if (st.min < a) a = st.min; if (st.max > b) b = st.max; }
+      }
     }
     let val;
     if (!(b >= a)) val = s.ylog ? [1e-3, 1] : [0, 1];
@@ -686,8 +696,20 @@ const Wave = {
     const fmt = mixed ? (v) => PM.siTick(v) : ax.fmt;
     return { major: ax.ticks, minor: PM.minorTicks(yr[0], yr[1], ax.step), labels: ax.ticks.map((v) => [v, fmt(v)]), title: PM.axisTitle(units, mixed ? '' : ax.unitLabel) };
   },
+  // index ranges [a, b) of the monotonic sweeps of a trace's abscissa (one, except for a nested DC sweep), cached
+  segmentsOf(t) {
+    if (!t._segs || t._segs.x !== t.wave.x) t._segs = { x: t.wave.x, s: PM.sweepSegments(t.wave.x) };
+    return t._segs.s;
+  },
+  // x and displayed y of samples [a, b) of a trace (the arrays themselves for the whole trace)
+  segArrays(t, a, b) {
+    const x = t.wave.x, y = this.traceY(t);
+    if (a === 0 && b === x.length) return [x, y];
+    const cut = (v) => (v.subarray ? v.subarray(a, b) : v.slice(a, b));
+    return [cut(x), cut(y)];
+  },
   xNameOf(g) { const t = this.graphTraces(g)[0]; return t ? t.wave.xname : ''; },
-  xUnitOf(g) { if (g.xy) return g.xunit || ''; const n = this.xNameOf(g); return XUNIT[n] || (g.kind === 'dc' ? 'V' : ''); },
+  xUnitOf(g) { if (g.xy) return g.xunit || ''; const n = this.xNameOf(g), t = this.graphTraces(g)[0]; return XUNIT[n] || (t && t.xunit) || (g.kind === 'dc' ? 'V' : ''); },
   // x axis quantity; X-Y graphs name the signal too: "voltage v(in)"
   xQuantity(g) {
     if (g.xy) return `${PM.QUANTITY[g.xunit] || 'value'} ${g.xname}`;
@@ -858,12 +880,19 @@ const Wave = {
     const key = `${xr[0]},${xr[1]},${L.yr[0]},${L.yr[1]},${L.x0},${L.x1},${L.y0},${L.y1},${g.xlog},${L.s.ylog},${t.mode},${dpr}`;
     if (t._pc && t._pc.key === key) return t._pc;
     if (t.xy) return (t._pc = this.xyPath(g, L, t, xr, X, Y, key));
-    const [x, y] = PM.ascending(t.wave.x, this.traceY(t));     // a downward sweep is drawn from its ascending view
-    const [i0, i1] = PM.indexRange(x, xr[0], xr[1]);
-    const xlog = g.xlog, ylog = L.s.ylog;
-    const ok = (i) => Number.isFinite(y[i]) && (!ylog || y[i] > 0) && (!xlog || x[i] > 0);
     const wpx = (L.x1 - L.x0) * dpr;
-    const pts = PM.polyline(x, y, i0, i1, X, Y, wpx, ok);
+    let pts = [], i0 = 0, i1 = -1;
+    // a nested DC sweep (an outer source) is several sweeps one after the other: one curve each, no retrace lines
+    for (const [a, b] of this.segmentsOf(t)) {
+      const [x, y] = PM.ascending(...this.segArrays(t, a, b));     // a downward sweep is drawn from its ascending view
+      const [j0, j1] = PM.indexRange(x, xr[0], xr[1]);
+      const xlog = g.xlog, ylog = L.s.ylog;
+      const ok = (i) => Number.isFinite(y[i]) && (!ylog || y[i] > 0) && (!xlog || x[i] > 0);
+      if (pts.length) pts.push(NaN, NaN);
+      pts = pts.concat(PM.polyline(x, y, j0, j1, X, Y, wpx, ok));
+      i1 += j1 - j0 + 1;
+    }
+    i0 = 0;
     const path = new Path2D();
     let pen = false;
     for (let k = 0; k < pts.length; k += 2) {
@@ -1287,7 +1316,8 @@ const Wave = {
       if (t) {
         const y = this.traceY(t);
         const cols = Math.max(1, Math.round(x1 - x0));
-        const env = PM.envelope(t.wave.x, y, cols, (v) => (g.xlog && v <= 0 ? -1 : X(v) - x0));
+        // columns of the strip width (x0..x1 -> 0..cols): the last sample maps to cols exactly
+        const env = PM.envelope(t.wave.x, y, cols, (v) => (g.xlog && v <= 0 ? -1 : ((X(v) - x0) * cols) / Math.max(1e-9, x1 - x0)));
         let lo = Infinity, hi = -Infinity;
         for (let i = 0; i < cols; i++) { if (env.mn[i] < lo) lo = env.mn[i]; if (env.mx[i] > hi) hi = env.mx[i]; }
         if (hi === lo) { hi += 1; lo -= 1; }

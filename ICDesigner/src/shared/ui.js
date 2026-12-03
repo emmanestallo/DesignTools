@@ -129,12 +129,15 @@ function toast(msg, kind = 'info', ms = 2800) {
   toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
-// A modal dialog. buttons: [{ label, primary, action }] (action returning false keeps it open).
-function modal(title, body, buttons, { msg = null, width = null, onClose = null } = {}) {
+// A modal dialog. buttons: [{ label, primary, action }] (action returning false keeps it open). cls: extra class of the
+// dialog box; keys(e): the dialog's own keys (arrow keys in a list), true when it handled the key (the dialog's key
+// handler runs first and keeps keys from the window behind it).
+function modal(title, body, buttons, { msg = null, width = null, onClose = null, cls = null, keys = null } = {}) {
   const overlay = h('div', { class: 'modal-overlay' });
   const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey, true); if (onClose) onClose(); };
   const primary = buttons.find((b) => b.primary);
   const onKey = (e) => {
+    if (keys && keys(e)) { e.stopPropagation(); return; }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === 'Enter' && primary && !(e.target && e.target.tagName === 'TEXTAREA')) {
       e.preventDefault(); e.stopPropagation();
@@ -143,7 +146,7 @@ function modal(title, body, buttons, { msg = null, width = null, onClose = null 
     e.stopPropagation();
   };
   const btns = buttons.map((b) => h('button', { class: 'vs-button' + (b.primary ? '' : ' secondary'), onclick: () => { if (b.action && b.action() === false) return; close(); } }, b.label));
-  const box = h('div', { class: 'modal', style: width ? `width:${width}px` : null }, h('div', { class: 'modal-title' }, title), msg ? h('div', { class: 'modal-msg' }, msg) : null,
+  const box = h('div', { class: 'modal' + (cls ? ' ' + cls : ''), style: width ? `width:${width}px` : null }, h('div', { class: 'modal-title' }, title), msg ? h('div', { class: 'modal-msg' }, msg) : null,
     h('div', { class: 'modal-body' }, body), h('div', { class: 'modal-buttons' }, btns));
   overlay.append(box);
   overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tests/shots.sh [part ...] — regenerate the documentation screenshots (docs/screenshots, docs/SCREENSHOTS.md), headless
 # (tests/run.sh, Xvfb), all at 1600x1000. Parts (default: all, in this order):
-#   main        01-31, 40-48, 57-63  tests/t_screens.js (HDLPhy SKY130 import and its transistor-level transient)
+#   main        01-31, 40-48, 57-67  tests/t_screens.js (HDLPhy SKY130 import and its transistor-level transient)
 #   va          50, 51               tests/t_veriloga.js
 #   cosim       52-56                tests/t_cosim.js (Icarus co-simulation, Xyce)
 #   valib       70, 71               tests/t_valib_pll_shots.js running build_valib_pll.js (VACASK)

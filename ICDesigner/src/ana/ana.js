@@ -1,18 +1,21 @@
 'use strict';
-/* global VerilogA, VerilogD, Host, h, icon, clear, applyTheme, titleBar, tbButton, Menus, formDialog, promptText, confirmBox, toast, splitter, store, keyName, isTyping,
-   installCloseHandler, tilde, logMsg, deepCopy, Workspace, VIEW_RE, Tech, Netlist, Raw, Expr, Flow, fmtSI, parseSI, spiceNum, Conn, Vacask, AnaView, Syntax, currentTheme */
+/* global VerilogA, VerilogD, Host, h, icon, clear, applyTheme, titleBar, tbButton, Menus, modal, formDialog, promptText, confirmBox, toast, splitter, store, keyName, isTyping,
+   installCloseHandler, tilde, logMsg, deepCopy, Workspace, VIEW_RE, Tech, Netlist, Raw, Expr, Flow, fmtSI, parseSI, spiceNum, Conn, Vacask, AnaView, Analyses, Syntax, currentTheme */
 // Analysis environment (ANA): design, models and corners, design variables, analyses, outputs,
 // parametric sweeps; runs ngspice, Xyce or VACASK and hands the results to the waveform viewer.
-// Layout: run bar (simulator, run matrix, progress, run map) / setup panel | analyses cards + outputs table /
-// log, netlist and results tabs / status bar. Pure helpers (texts, summaries, sorting, CSV, line classes) are in anaview.js.
+// Layout: run bar (simulator, run matrix, progress, run map) / setup panel | list of chosen analyses + outputs table /
+// log, netlist and results tabs / status bar. Pure helpers (texts, summaries, sorting, CSV, line classes) are in anaview.js;
+// the analyses (fields, checks, control lines, result files, post-processing) are in the registry, analyses.js.
 
-const ANALYSES = ['op', 'tran', 'dc', 'ac', 'noise'];
-const ANALYSIS_LABEL = { op: 'DC operating point', tran: 'Transient', dc: 'DC sweep', ac: 'AC', noise: 'Noise' };
+const AN = Analyses;
+const ANALYSIS_LABEL = Object.fromEntries(AN.ORDER.map((k) => [k, AN.get(k).label]));
 const SIMS = [['ngspice', 'ngspice', 'OSDI models, Verilog co-simulation'], ['xyce', 'Xyce', 'ADMS plugins, no Verilog'], ['vacask', 'VACASK', 'Verilog-A, vaLib, transient noise']];
 const RUNMAP_MAX = 200;     // more runs: progress bar and counters only
 // outputs table column widths (px, as in ana.css): fixed columns without results / one run / several runs
 const OUT_W = { none: 18 + 30 + 70 + 120 + 74 + 88 + 92 + 28, single: 18 + 30 + 70 + 120 + 74 + 88 + 92 + 72 + 28, multi: 18 + 30 + 70 + 120 + 74 + 88 + 92 + 92 + 72 + 28, run: 104, more: 84, expr: 170 };
 const AV = AnaView;
+// the analysis of an output: auto, or one of the result kinds (raw files)
+const OUT_KINDS = ['auto', 'tran', 'dc', 'ac', 'noise', 'nf', 'sp', 'tf', 'pz', 'sens', 'op'];
 const SPEC_RULE = 'An output counts as passing only when its spec passes in every run; a failed run fails every spec.';
 // append children, skipping null (Element.append would insert the text "null")
 const put = (el, ...kids) => { for (const c of kids.flat()) if (c != null && c !== false) el.append(c); return el; };
@@ -81,6 +84,8 @@ const ANA = {
     this.state.design = this.state.design || { lib, cell, view };
     if (view && this.ws.hasView(lib, cell, view)) this.state.design.view = view;
     this.tech = this.ws.techOf(lib) || 'sky130A';
+    // a state of an older version: the analyses it does not know get their defaults, the known ones their new fields
+    this.state.analyses = AN.migrate(this.state.analyses, Tech.get(this.tech));
     if (!this.state.models || !this.state.models.length) this.state.models = Tech.get(this.tech).models().map((m) => ({ ...m, enabled: true }));
     this.runs = [];
     this.dirty = false;
@@ -97,13 +102,7 @@ const ANA = {
       design: { lib, cell, view: view || 'schematic' },
       models: t.models().map((m) => ({ ...m, enabled: true })),
       corners: [], temps: '27', vars: [],
-      analyses: {
-        op: { enabled: true },
-        tran: { enabled: true, stop: '20n', step: '', start: '', maxstep: '', uic: false },
-        dc: { enabled: false, src: '', start: '0', stop: String(t.vdd), step: '0.01' },
-        ac: { enabled: false, type: 'dec', points: '20', fstart: '1', fstop: '10g' },
-        noise: { enabled: false, out: 'out', ref: '', src: '', points: '20', fstart: '1', fstop: '10g' },
-      },
+      analyses: AN.migrate({}, t),
       outputs: [], sweep: { var: '', values: '' }, options: '', controlPre: '', control: '', includes: [], annotateOp: true, parallel: 4,
       threads: '', runLimit: '', simulator: 'ngspice',
     };
@@ -175,7 +174,7 @@ const ANA = {
       menus: [
         { label: 'Session', items: () => this.sessionMenu() },
         { label: 'Setup', items: () => this.setupMenu() },
-        { label: 'Analyses', items: () => ANALYSES.map((k) => ({ label: ANALYSIS_LABEL[k] + '…', action: () => this.editAnalysis(k) })) },
+        { label: 'Analyses', items: () => this.analysesMenu() },
         { label: 'Variables', items: () => [{ label: 'Copy from Cellview', action: () => this.copyVarsFromDesign() }, { label: 'Add Variable…', action: () => this.addVar() }] },
         { label: 'Outputs', items: () => this.outputsMenu() },
         { label: 'Simulation', items: () => this.simMenu() },
@@ -258,10 +257,10 @@ const ANA = {
     const m = this.matrix();
     el.append(h('button', { class: 'pill ana-matrix' + (m.total ? '' : ' warn'), title: 'Corners × temperatures × sweep values (click: the list of runs)', onclick: (e) => this.matrixMenu(e, m.runs) },
       icon('layers'), m.text));
-    const pills = AV.analysisPills(this.state.analyses);
+    const pills = AV.analysisPills(this.state.analyses, this.anaCtx());
     const issues = pills.filter((p) => p.issue);
     el.append(h('div', { class: 'ana-anpills' }, pills.length ? pills.map((p) => h('span', { class: 'pill' + (p.issue ? ' warn' : ' muted'), title: p.issue || ANALYSIS_LABEL[p.k] }, p.issue ? icon('warning') : null, p.text))
-      : h('span', { class: 'pill warn', title: 'Enable an analysis below' }, icon('warning'), 'no analysis')));
+      : h('span', { class: 'pill warn', title: 'Choose an analysis (ANALYSES › Choose…) and enable it' }, icon('warning'), 'no analysis')));
     if (issues.length) el.append(h('span', { class: 'pill warn ana-incomplete', title: issues.map((p) => p.issue).join('\n') }, `${issues.length} incomplete`));
     el.append(h('div', { class: 'tspacer' }));
     const st = h('div', { class: 'ana-runstate' });
@@ -574,35 +573,84 @@ const ANA = {
     clear(el);
     el.append(this.analysesSection(), this.outputsSection());
     this.outBody.scrollTop = keep[0]; this.outBody.scrollLeft = keep[1];
+    // keyboard work on the list (Space, Delete) keeps the focus on the row (or the next one) across the re-render
+    if (this.focusRow) {
+      const r = el.querySelector(`.ana-row[data-an="${this.focusRow}"]`) || el.querySelector('.ana-row') || el.querySelector('.ana-choose-btn');
+      if (r) r.focus();
+      this.focusRow = null;
+    }
     this.renderRunBar();
   },
+  // the list of chosen analyses (state.analyses[k].added): one row each with its switch, name, argument summary, issue,
+  // set-up and remove buttons. Double-click or Enter sets it up, Space switches it, Delete removes it (its settings are
+  // kept for the next time it is chosen); arrow keys move between the rows
   analysesSection() {
     const s = this.state;
-    const cards = ANALYSES.map((k) => {
+    const ctx = this.anaCtx();
+    const keys = AN.chosen(s.analyses);
+    const rows = keys.map((k, i) => {
       const a = s.analyses[k];
-      const issue = AV.analysisIssue(k, a);
-      const lines = AV.cardLines(k, a);
+      const issue = AV.analysisIssue(k, a, ctx);
+      const text = AV.cardLines(k, a).filter(Boolean).join(' · ');
       const open = () => this.openAnalysis(k);
-      return h('div', { class: 'ana-card' + (a.enabled ? '' : ' off') + (issue ? ' warn' : ''), 'data-an': k, tabindex: '0', title: `${ANALYSIS_LABEL[k]}: click to edit`,
-        onclick: (e) => { if (!e.target.closest('.switch')) open(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); open(); } } },
-        h('div', { class: 'ana-card-head' }, this.sw(a.enabled, (v) => { a.enabled = v; this.setDirty(); this.renderRight(); }, a.enabled ? 'Enabled (click to disable)' : 'Disabled (click to enable)'),
-          h('span', { class: 'nm' }, ANALYSIS_LABEL[k]), h('div', { class: 'grow' }), h('button', { class: 'icon-btn', title: 'Edit', onclick: (e) => { e.stopPropagation(); open(); } }, icon('edit'))),
-        h('div', { class: 'ana-card-args mono' }, lines.map((l) => h('div', { title: l }, l))),
-        issue ? h('div', { class: 'ana-card-warn', title: issue }, icon('warning'), issue.replace(/:.*$/, '')) : null);
+      const toggle = (v = !a.enabled) => { a.enabled = v; this.setDirty(); this.focusRow = k; this.renderRight(); };
+      const row = h('div', { class: 'ana-row' + (a.enabled ? '' : ' off') + (issue ? ' warn' : ''), 'data-an': k, tabindex: '0', role: 'listitem',
+        'aria-label': `${ANALYSIS_LABEL[k]}, ${a.enabled ? 'enabled' : 'disabled'}${issue ? ', ' + issue : ''}`,
+        title: `${ANALYSIS_LABEL[k]}: double-click or Enter sets it up, Space switches it on or off, Delete removes it`,
+        ondblclick: (e) => { if (!e.target.closest('button')) open(); },
+        onkeydown: (e) => {
+          if (e.target !== row) return;
+          if (e.key === 'Enter') { e.preventDefault(); open(); }
+          else if (e.key === ' ') { e.preventDefault(); toggle(); }
+          else if (e.key === 'Delete') { e.preventDefault(); this.removeAnalysis(k); }
+          else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const n = this.rightEl.querySelector(`.ana-row[data-an="${keys[i + (e.key === 'ArrowDown' ? 1 : -1)]}"]`);
+            if (n) n.focus();
+          }
+        } },
+        this.sw(a.enabled, (v) => toggle(v), a.enabled ? 'Enabled (click to disable)' : 'Disabled (click to enable)'),
+        h('span', { class: 'nm', title: AN.get(k).desc }, ANALYSIS_LABEL[k]),
+        h('span', { class: 'args mono', title: text }, text),
+        issue ? h('span', { class: 'pill warn ana-row-issue', title: issue }, icon('warning'), h('span', { class: 't' }, issue.replace(/:.*$/, ''))) : null,
+        h('button', { class: 'icon-btn ana-row-edit', title: 'Set up', onclick: (e) => { e.stopPropagation(); open(); } }, icon('edit')),
+        h('button', { class: 'icon-btn ana-row-del', title: 'Remove from the list (its settings are kept)', onclick: (e) => { e.stopPropagation(); this.removeAnalysis(k); } }, icon('close')));
+      return row;
     });
-    const en = ANALYSES.filter((k) => s.analyses[k].enabled).length;
-    const inc = ANALYSES.filter((k) => AV.analysisIssue(k, s.analyses[k])).length;
-    return this.section('an', 'ANALYSES', h('div', { class: 'ana-cards' }, cards), { cls: 'ana-ansec',
+    const en = keys.filter((k) => s.analyses[k].enabled).length;
+    const inc = keys.filter((k) => AV.analysisIssue(k, s.analyses[k], ctx)).length;
+    const choose = h('button', { class: 'vs-button secondary small ana-choose-btn', title: 'Choose an analysis and set it up', onclick: (e) => { e.stopPropagation(); this.openAnalysis(null); } }, icon('add'), 'Choose…');
+    const body = rows.length ? h('div', { class: 'ana-list', role: 'list' }, rows)
+      : h('div', { class: 'ana-list-empty' }, h('span', null, 'No analysis chosen: choose the analyses to run and set them up.'),
+        h('button', { class: 'vs-button secondary small ana-choose-btn', onclick: () => this.openAnalysis(null) }, icon('add'), 'Choose…'));
+    return this.section('an', 'ANALYSES', body, { cls: 'ana-ansec', actions: choose,
       badge: [h('span', { class: 'pill muted ana-badge' }, `${en} enabled`), inc ? h('span', { class: 'pill warn ana-badge' }, icon('warning'), `${inc} incomplete`) : null] });
   },
-  // the card opens the dialog on the first click; the second click of a double-click must not reach the dialog's
-  // backdrop (which closes it)
+  // take an analysis out of the list (its settings stay for the next time it is chosen)
+  removeAnalysis(k) {
+    const keys = AN.chosen(this.state.analyses);
+    const i = keys.indexOf(k);
+    AN.removeFrom(this.state.analyses, k);
+    this.focusRow = keys[i + 1] || keys[i - 1] || null;
+    if (!this.focusRow && this.rightEl && this.rightEl.contains(document.activeElement)) this.focusRow = '-';
+    this.setDirty();
+    this.renderRight();
+  },
+  // the Analyses menu: Choose…, then the chosen analyses (checked: enabled)
+  analysesMenu() {
+    const keys = AN.chosen(this.state.analyses);
+    return [{ label: 'Choose…', action: () => this.openAnalysis(null) }, ...(keys.length ? [{ type: 'separator' }] : []),
+      ...keys.map((k) => ({ label: ANALYSIS_LABEL[k] + '…', checked: !!this.state.analyses[k].enabled, action: () => this.openAnalysis(k) }))];
+  },
+  // the dialog opens on the first click of a button; the second click of a double-click must not reach the dialog's
+  // backdrop (which closes it). k null: the first analysis not yet in the list
   openAnalysis(k) {
-    if (document.querySelector('.modal-overlay')) return;
-    this.editAnalysis(k);
+    if (document.querySelector('.modal-overlay')) return null;
+    const p = this.chooseAnalyses(k);
     const until = Date.now() + 450;
     const guard = (e) => { window.removeEventListener('mousedown', guard, true); if (Date.now() < until) e.stopPropagation(); };
     window.addEventListener('mousedown', guard, true);
+    return p;
   },
   summary() { return AV.summarize(this.runs, this.state.outputs, specCheck); },
   // type of an output's value in the first successful run
@@ -698,7 +746,7 @@ const ANA = {
     const cells = [h('td', { class: 'c-grip' }, grip), h('td', { class: 'c-plot' }, plot), h('td', { class: 'c-type' }, typePill),
       h('td', { class: 'c-name' }, this.input(o.name, (x) => { o.name = x.trim(); }, { cell: true })), h('td', { class: 'c-expr' }, expr),
       h('td', { class: 'c-an' }, h('select', { class: 'vs-select ana-ansel', onchange: (e) => { o.analysis = e.target.value; this.setDirty(); this.reevaluate(); } },
-        ['auto', 'tran', 'dc', 'ac', 'noise', 'op'].map((x) => h('option', { value: x, selected: (o.analysis || 'auto') === x }, x)))),
+        OUT_KINDS.map((x) => h('option', { value: x, selected: (o.analysis || 'auto') === x }, x)))),
       h('td', { class: 'c-spec' }, spec)];
     if (!runs.length) cells.push(h('td', { class: 'num c-val dim' }, ''));
     else if (!multi) {
@@ -1006,7 +1054,7 @@ const ANA = {
       if (!outputs && o.plot === false) continue;
       const r0 = okRuns[0];
       const k = this.analysisFor(o, r0);
-      if (!k || k === 'op') continue;
+      if (!k || AN.scalarKind(k, this.state.analyses)) continue;
       const v = r0.values[o.name];
       if (v && typeof v === 'object' && v.wave) plot.push({ name: o.name, expr: o.expr, analysis: k });
     }
@@ -1016,44 +1064,273 @@ const ANA = {
   },
 
   // ------------------------------------------------------------ editing
-  async editAnalysis(k) {
-    const a = this.state.analyses[k];
-    const srcs = this.sources();
-    const F = {
-      op: [{ type: 'static', value: 'DC operating point. The node voltages can be annotated on the schematic.' }, { key: 'enabled', label: 'Enabled', type: 'check', value: a.enabled }, { key: 'annot', label: 'Annotate the schematic', type: 'check', value: this.state.annotateOp !== false }],
-      tran: [{ key: 'enabled', label: 'Enabled', type: 'check', value: a.enabled }, { key: 'stop', label: 'Stop time', value: a.stop, mono: true }, { key: 'step', label: 'Step (print)', value: a.step, placeholder: 'stop / 1000', mono: true },
-        { key: 'start', label: 'Start (save after)', value: a.start, mono: true }, { key: 'maxstep', label: 'Max. step', value: a.maxstep, mono: true }, { key: 'uic', label: 'Use initial conditions (uic)', type: 'check', value: a.uic },
-        { type: 'static', value: 'Transient noise (VACASK only): the devices\' noise sources (white_noise, flicker_noise) inject noise up to this frequency. Empty: off.' },
-        { key: 'noisefmax', label: 'Noise fmax', value: a.noisefmax || '', placeholder: 'off', mono: true }, { key: 'noisefmin', label: 'Noise fmin', value: a.noisefmin || '', placeholder: 'fmax / 1000', mono: true },
-        { key: 'noiseseed', label: 'Noise seed', value: a.noiseseed || '', placeholder: '0', mono: true },
-        { key: 'noiselte', label: 'Noise LTE floor', value: a.noiselte || '', placeholder: '1 (VACASK default)', mono: true },
-        { type: 'static', value: 'Noise LTE floor (VACASK option tran_noiselte): a floor of the time-step error tolerance, as a multiple of the noise in each unknown, so that the noise does not drive the step down. Raise it (e.g. 100) when a transient noise run stops with "Timestep too small", as an LC oscillator can; a higher floor allows longer steps and costs noise accuracy. 0: no floor.' }],
-      dc: [{ key: 'enabled', label: 'Enabled', type: 'check', value: a.enabled }, { key: 'src', label: 'Sweep', type: 'select', value: a.src, options: [{ value: '', label: '(choose)' }, ...srcs.map((x) => ({ value: x, label: x })), { value: 'temp', label: 'temperature' }] },
-        { key: 'start', label: 'Start', value: a.start, mono: true }, { key: 'stop', label: 'Stop', value: a.stop, mono: true }, { key: 'step', label: 'Step', value: a.step, mono: true }],
-      ac: [{ key: 'enabled', label: 'Enabled', type: 'check', value: a.enabled }, { key: 'type', label: 'Sweep', type: 'select', value: a.type, options: ['dec', 'oct', 'lin'] },
-        { key: 'points', label: 'Points (per decade)', value: a.points, mono: true }, { key: 'fstart', label: 'Start frequency', value: a.fstart, mono: true }, { key: 'fstop', label: 'Stop frequency', value: a.fstop, mono: true },
-        { type: 'static', value: 'Set "AC magnitude" on the input source (e.g. 1).' }],
-      noise: [{ key: 'enabled', label: 'Enabled', type: 'check', value: a.enabled }, { key: 'out', label: 'Output node', value: a.out, mono: true }, { key: 'ref', label: 'Reference node', value: a.ref, placeholder: 'ground', mono: true },
-        { key: 'src', label: 'Input source', type: 'select', value: a.src, options: [{ value: '', label: '(choose)' }, ...srcs.filter((x) => /^[VI]/i.test(x)).map((x) => ({ value: x, label: x }))] },
-        { key: 'points', label: 'Points per decade', value: a.points, mono: true }, { key: 'fstart', label: 'Start frequency', value: a.fstart, mono: true }, { key: 'fstop', label: 'Stop frequency', value: a.fstop, mono: true }],
-    }[k];
-    const r = await formDialog(ANALYSIS_LABEL[k], F, { ok: 'OK' });
-    if (!r) return;
-    for (const [kk, v] of Object.entries(r)) { if (kk === 'annot') this.state.annotateOp = v; else a[kk] = typeof v === 'string' ? v.trim() : v; }
-    this.setDirty();
-    this.renderRight();
+  // the setup of one analysis: the Choose Analyses dialog on it
+  editAnalysis(k) { return this.chooseAnalyses(k); },
+  // The Choose Analyses dialog, one dialog to choose analyses and to set them up: the types grouped as in the registry
+  // (one selected; arrow keys move the selection) and the form of the selected type, generated from its fields
+  // (when-conditions live, select options from the design, required fields marked, the issue of the draft below the
+  // form). Each type keeps a draft while the dialog is open, so switching types loses nothing. OK commits the shown
+  // type and every edited one into the list and closes; Apply commits the shown type and stays; Cancel or Esc
+  // discards the drafts. k0: the type shown first (null: the first one not yet in the list). opts.ask: { k, keys,
+  // text } from Analyses.askList (Run asks for the missing fields: the message on top, the fields marked; OK only when
+  // they are set). Resolves true after OK, false after Cancel.
+  chooseAnalyses(k0 = null, opts = {}) {
+    return new Promise((resolve) => {
+      const S = this.state, tech = Tech.get(this.tech), ctx = this.anaCtx();
+      const order = AN.CHOOSE_ORDER, ask = opts.ask || null;
+      const SIM_NAME = { ngspice: 'ngspice', xyce: 'Xyce', vacask: 'VACASK' };
+      let cur = k0 && AN.get(k0) ? k0 : AN.firstNotAdded(S.analyses);
+      const drafts = {}, edited = new Set();
+      let result = false, refresh = () => {};
+      const isState = (k, key) => AN.get(k).fields.some((f) => f.key === key && f.scope === 'state');
+      // the draft of a type: its stored settings with the defaults of the fields it lacks; a type not yet in the list
+      // starts enabled (choosing it means running it)
+      const draftOf = (k) => {
+        if (!drafts[k]) {
+          const d = deepCopy(AN.args(k, S.analyses[k], tech));
+          if (!AN.isAdded(S.analyses[k])) d.enabled = true;
+          delete d.added;
+          for (const f of AN.get(k).fields) if (f.scope === 'state') d[f.key] = S[f.key] !== false;
+          drafts[k] = d;
+        }
+        return drafts[k];
+      };
+      const asRun = (k) => ({ ...draftOf(k), added: true });
+      const commit = (k) => {
+        const d = draftOf(k), a = {};
+        for (const [key, v] of Object.entries(d)) {
+          if (isState(k, key)) S[key] = v; else a[key] = typeof v === 'string' ? v.trim() : v;
+        }
+        AN.addTo(S.analyses, k, a);
+        drafts[k] = null; edited.delete(k);
+      };
+      const committed = () => { this.setDirty(); this.renderRight(); };
+
+      // ---- the types
+      const items = {};
+      const typeList = h('div', { class: 'ana-ch-types', role: 'radiogroup', 'aria-label': 'Analysis types' });
+      for (const g of AN.GROUPS) {
+        typeList.append(h('div', { class: 'ana-ch-group' }, g));
+        for (const k of order.filter((x) => AN.get(x).group === g)) {
+          const mk = h('span', { class: 'mk' });
+          items[k] = { el: h('div', { class: 'ana-ch-type', role: 'radio', 'data-an': k, tabindex: '-1', onclick: () => select(k, true) }, h('span', { class: 'nm' }, ANALYSIS_LABEL[k]), mk), mk };
+          typeList.append(items[k].el);
+        }
+      }
+      const paintTypes = () => {
+        for (const k of order) {
+          const { el, mk } = items[k], e = AN.get(k);
+          const sel = k === cur, inList = AN.isAdded(S.analyses[k]), na = !e.sims.includes(ctx.sim);
+          el.classList.toggle('sel', sel); el.classList.toggle('na', na); el.classList.toggle('in', inList);
+          el.setAttribute('aria-checked', String(sel)); el.tabIndex = sel ? 0 : -1;
+          el.title = na ? `${e.label}: not available with ${SIM_NAME[ctx.sim]} (${e.sims.map((x) => SIM_NAME[x]).join(', ')} only)` : e.desc;
+          clear(mk);
+          if (edited.has(k)) mk.append(h('span', { class: 'ed', title: 'edited (OK keeps it)' }, '•'));
+          if (inList) mk.append(icon('check', 'inl', 'in the list'));
+        }
+      };
+
+      // ---- the form of the selected type
+      const pane = h('div', { class: 'ana-ch-pane' });
+      const touched = () => { edited.add(cur); refresh(); paintTypes(); };
+      const buildForm = () => {
+        clear(pane);
+        const k = cur, e = AN.get(k), d = draftOf(k);
+        const rows = [];
+        const en = h('input', { type: 'checkbox', checked: !!d.enabled, 'data-key': 'enabled' });
+        en.addEventListener('change', () => { d.enabled = en.checked; touched(); });
+        const form = h('div', { class: 'form ana-ch-form' });
+        for (const f of e.fields) {
+          if (!f.key) { const st = h('div', { class: 'form-static' }, f.value); form.append(st); rows.push({ f, row: st }); continue; }
+          const type = f.type || 'text';
+          const v = d[f.key];
+          let ctl;
+          if (type === 'select') {
+            const sv = v == null ? '' : String(v);
+            const list = AN.optionsFor(f, ctx);
+            if (sv !== '' && !list.some((o) => String(o.value) === sv)) list.push({ value: sv, label: `${sv} (${f.options === 'vars' ? 'not a design variable' : 'not in the schematic'})` });
+            ctl = h('select', { class: 'vs-select' }, list.map((o) => h('option', { value: o.value, selected: String(o.value) === sv }, o.label)));
+            ctl.value = sv;
+            ctl.addEventListener('change', () => { d[f.key] = ctl.value; touched(); });
+          } else if (type === 'check') {
+            ctl = h('input', { type: 'checkbox', checked: !!v });
+            ctl.addEventListener('change', () => { d[f.key] = ctl.checked; touched(); });
+          } else {
+            ctl = h('input', { class: 'vs-input' + (f.mono !== false ? ' mono' : ''), type: 'text', value: v == null ? '' : String(v), placeholder: f.placeholder || '', spellcheck: 'false' });
+            ctl.addEventListener('input', () => { d[f.key] = ctl.value; touched(); });
+          }
+          ctl.setAttribute('data-key', f.key);
+          const lab = type === 'check' ? null : h('label', { class: 'form-label' }, f.label);
+          const row = type === 'check' ? h('label', { class: 'vs-check form-check', 'data-key': f.key }, ctl, h('span', null, f.label)) : h('div', { class: 'form-row', 'data-key': f.key }, lab, ctl);
+          form.append(row);
+          const hint = f.hint ? h('div', { class: 'form-hint' }, f.hint) : null;
+          if (hint) form.append(hint);
+          rows.push({ f, row, ctl, lab, hint });
+        }
+        const issueEl = h('div', { class: 'ana-ch-issue', 'aria-live': 'polite' });
+        pane.append(h('div', { class: 'ana-ch-head' }, h('div', { class: 'ana-ch-title' }, e.label), h('div', { class: 'ana-ch-desc' }, e.desc),
+          h('label', { class: 'vs-check ana-ch-en' }, en, h('span', null, 'Enabled'))), h('div', { class: 'ana-ch-scroll' }, form), issueEl);
+        // when-conditions, required marks, the marks of the fields Run asks for, the issue of the draft
+        refresh = () => {
+          const x = AN.args(k, d);
+          const miss = AN.missing(k, asRun(k), ctx);
+          for (const r of rows) {
+            const shown = !r.f.when || r.f.when(x, ctx);
+            r.row.hidden = !shown;
+            if (r.hint) r.hint.hidden = !shown;
+            if (!r.ctl) continue;
+            const req = shown && (!!(r.f.required && r.f.required(x, ctx)) || miss.includes(r.f.key));
+            if (r.lab) { r.lab.classList.toggle('req', req); r.lab.title = req ? 'required to run' : ''; }
+            const asked = !!ask && ask.k === k && miss.includes(r.f.key);
+            r.ctl.classList.toggle('invalid', asked);
+            r.row.classList.toggle('ana-ch-asked', asked);
+          }
+          clear(issueEl);
+          const is = AN.issue(k, asRun(k), ctx);
+          if (is) { issueEl.className = 'ana-ch-issue warn'; issueEl.append(icon('warning'), h('span', null, is)); }
+          else if (!d.enabled) { issueEl.className = 'ana-ch-issue'; issueEl.append(icon('info'), h('span', null, 'Not enabled: it stays in the list and does not run.')); }
+          else { issueEl.className = 'ana-ch-issue ok'; issueEl.append(icon('check'), h('span', null, `Complete: it runs with ${SIM_NAME[ctx.sim]}.`)); }
+          if (askEl) paintAsk();
+        };
+        refresh();
+      };
+      const select = (k, focus = false) => {
+        if (k !== cur) { cur = k; paintTypes(); buildForm(); }
+        if (focus) items[k].el.focus();
+      };
+
+      // ---- Run asks: the message on top
+      const askEl = ask ? h('div', { class: 'ana-ch-ask', role: 'alert' }) : null;
+      const askMissing = () => (ask ? AN.missing(ask.k, asRun(ask.k), ctx) : []);
+      const paintAsk = (flash = false) => {
+        const m = askMissing();
+        clear(askEl).append(icon(m.length ? 'warning' : 'check'), h('span', null, m.length ? AN.askText(ask.k, m) : `${ANALYSIS_LABEL[ask.k]}: complete. OK continues the run.`));
+        askEl.classList.toggle('done', !m.length);
+        if (flash) { askEl.classList.remove('flash'); void askEl.offsetWidth; askEl.classList.add('flash'); }
+      };
+      const focusMissing = () => {
+        if (cur !== ask.k) select(ask.k);
+        const key = askMissing()[0];
+        const c = key && pane.querySelector(`[data-key="${key}"]:is(input, select)`);
+        if (c) c.focus();
+      };
+
+      paintTypes(); buildForm();
+      const body = h('div', { class: 'ana-ch-body' }, askEl, h('div', { class: 'ana-ch-cols' }, typeList, pane));
+      modal('Choose Analyses', body, [
+        { label: 'Cancel' },
+        { label: 'Apply', action: () => { commit(cur); committed(); paintTypes(); buildForm(); return false; } },
+        { label: 'OK', primary: true, action: () => {
+          if (ask && askMissing().length) { paintAsk(true); focusMissing(); return false; }
+          commit(cur);
+          for (const k of [...edited]) commit(k);
+          result = true;
+          committed();
+          return true;
+        } },
+      ], { cls: 'ana-choose', onClose: () => resolve(result), keys: (e) => {
+        if (!typeList.contains(e.target)) return false;
+        const i = order.indexOf(cur);
+        const j = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: order.length - 1 }[e.key];
+        if (j == null) return false;
+        e.preventDefault();
+        select(order[Math.max(0, Math.min(order.length - 1, j))], true);
+        return true;
+      } });
+      setTimeout(() => { if (ask) { paintAsk(); focusMissing(); } else items[cur].el.focus(); }, 0);
+    });
   },
-  // independent sources of the top schematic (netlist element names)
-  sources() {
+  // Run asks for the required fields that the analyses to run leave unset (Analyses.askList), one analysis after the
+  // other; a field the design cannot fill (sp with fewer than two ports) gets a message box instead of the form.
+  // false: the run is cancelled (before any simulator starts), with a log line that says why
+  async askAtRun() {
+    const skip = [];
+    this.asking = true;
+    try {
+      for (let guard = 0; guard < 40; guard++) {
+        const n = AN.askList(this.state.analyses, this.anaCtx(), skip)[0];
+        if (!n) return true;
+        const label = ANALYSIS_LABEL[n.k];
+        if (n.cannot) {
+          if (confirmBox(n.text, n.cannot, [`Run without ${label}`, 'Cancel'])) { skip.push(n.k); continue; }
+          this.runCancelled(`${n.text} (${n.cannot})`);
+          return false;
+        }
+        if (!(await this.chooseAnalyses(n.k, { ask: n }))) { this.runCancelled(n.text); return false; }
+      }
+      return true;
+    } finally { this.asking = false; }
+  },
+  runCancelled(why) {
+    this.bottom = 'log';
+    this.log(`run cancelled, no simulator started: ${why}`, 'warn');
+    this.renderBottom();
+    toast('Run cancelled', 'warn');
+  },
+  // the elements of the top schematic the analyses refer to: independent sources (with the RF ports), the RF ports
+  // (number, z0) and the analogLib resistors (netlist element names). A config view: its top cellview
+  topElems() {
     const d = this.design();
-    const sch = this.ws.read(d.lib, d.cell, d.view);
-    if (!sch || !sch.instances) return [];
-    const out = [];
+    let top = d;
+    if (this.ws.viewType(d.lib, d.cell, d.view) === 'config') { const cfg = this.ws.read(d.lib, d.cell, d.view); if (cfg && cfg.top) top = cfg.top; }
+    const sch = this.ws.read(top.lib, top.cell, top.view);
+    const out = { sources: [], ports: [], resistors: [] };
+    if (!sch || !sch.instances) return out;
+    const byName = (x, y) => x.elem.localeCompare(y.elem, undefined, { numeric: true });
     for (const i of sch.instances) {
       const dev = Tech.device(i.lib, i.cell);
-      if (dev && !dev.hier && (dev.prefix === 'V' || dev.prefix === 'I')) out.push(Netlist.elemName(dev.prefix, i.name));
+      if (!dev || dev.hier) continue;
+      const p = { ...Tech.defaultParams(dev), ...(i.params || {}) };
+      if (dev.prefix === 'V' || dev.prefix === 'I') {
+        const elem = Netlist.elemName(dev.prefix, i.name);
+        const isPort = i.lib === 'analogLib' && i.cell === 'port';
+        out.sources.push({ elem, kind: dev.prefix, port: isPort, acm: (dev.params || []).some((x) => x.n === 'acm') ? String(p.acm == null ? '' : p.acm).trim() : null });
+        if (isPort) out.ports.push({ elem, inst: i.name, num: parseInt(String(p.num).trim(), 10), z0: String(p.z0).trim() });
+      } else if (i.lib === 'analogLib' && i.cell === 'res') out.resistors.push(Netlist.elemName('R', i.name));
     }
+    out.sources.sort(byName); out.ports.sort(byName);
+    out.resistors.sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
     return out;
+  },
+  // independent sources of the top schematic (netlist element names)
+  sources() { return this.topElems().sources.map((x) => x.elem); },
+  // the design uses PDK device models, standard cells, extracted layouts or Verilog-A/Verilog views somewhere below the
+  // top (the sensitivity analysis fails on those models)
+  usesModels() {
+    const seen = new Set();
+    const walk = (lib, cell, view, depth) => {
+      const key = `${lib}/${cell}/${view}`;
+      if (seen.has(key) || depth > 30) return false;
+      seen.add(key);
+      const sch = this.ws.read(lib, cell, view);
+      if (!sch || !sch.instances) return false;
+      for (const i of sch.instances) {
+        const dev = Tech.device(i.lib, i.cell);
+        if (dev) { if (dev.tech) return true; continue; }
+        if (this.ws.isStdcell(i.lib)) return true;
+        if (this.ws.hasView(i.lib, i.cell, 'schematic')) { if (walk(i.lib, i.cell, 'schematic', depth + 1)) return true; } else return true;
+      }
+      return false;
+    };
+    const d = this.design();
+    if (this.ws.viewType(d.lib, d.cell, d.view) === 'config') return true;
+    return walk(d.lib, d.cell, d.view, 0);
+  },
+  // the context of the registry's checks and control lines (analyses.js): simulator, the top schematic's elements, the
+  // design variables and temperature of a run (default: the first run)
+  anaCtx(run = null) {
+    const r = run || this.runList()[0] || { temp: '27', sweep: null };
+    const vars = Object.fromEntries(this.state.vars.filter((v) => v.name).map((v) => [v.name, v.value]));
+    if (r.sweep != null && this.state.sweep.var) vars[this.state.sweep.var] = r.sweep;
+    // the hierarchy walk is cached for a few seconds (the run bar and the cards ask on every edit)
+    const d = this.state.design, key = `${d.lib}/${d.cell}/${d.view}`, now = Date.now();
+    if (!this.modelsMemo || this.modelsMemo.key !== key || now - this.modelsMemo.t > 3000) {
+      let v = false;
+      try { v = this.usesModels(); } catch { v = false; }
+      this.modelsMemo = { key, t: now, v };
+    }
+    const models = this.modelsMemo.v;
+    return { sim: this.sim(), net: Netlist.net, ...this.topElems(), vars, temp: r.temp, models };
   },
   async addVar() {
     const r = await formDialog('Design Variable', [{ key: 'name', label: 'Name', value: '' }, { key: 'value', label: 'Value', value: '', mono: true }]);
@@ -1116,7 +1393,7 @@ const ANA = {
     const r = await formDialog('Output', [
       { key: 'name', label: 'Name', value: pre.name || '' },
       { key: 'expr', label: 'Expression', value: pre.expr || '', mono: true, placeholder: 'v(out)   or   cross(v(out), 0.9, 1, "fall")' },
-      { key: 'analysis', label: 'Analysis', type: 'select', value: pre.analysis || 'auto', options: ['auto', 'tran', 'dc', 'ac', 'noise', 'op'] },
+      { key: 'analysis', label: 'Analysis', type: 'select', value: pre.analysis || 'auto', options: OUT_KINDS },
       { key: 'spec', label: 'Spec', value: '', placeholder: '< 1n   > 60   40 60', mono: true },
     ]);
     if (!r || !r.expr.trim()) return;
@@ -1203,24 +1480,11 @@ const ANA = {
   procEnv(base = {}) { const n = this.threadsPerRun(); return n ? { ...base, OMP_NUM_THREADS: String(n), OMP_WAIT_POLICY: 'passive' } : { ...base }; },
   // ngspice runs in the run folder; raw files get bare names (its write command keeps quotes in file names). The extra
   // control lines of Simulator Options go before the analyses (controlPre) and after them (control)
-  controlLines(rdir) {
-    const a = this.state.analyses;
+  controlLines(rdir, run = null) {
     const L = ['set filetype=binary', ...(this.threadsPerRun() ? [`set num_threads=${this.threadsPerRun()}`] : [])];
-    const raw = (n) => n + '.raw';
     void rdir;
     if (this.state.controlPre) L.push(...this.state.controlPre.split('\n'));
-    if (a.op.enabled) L.push('op', `write ${raw('op')} all`);
-    if (a.dc.enabled && a.dc.src) L.push(`dc ${a.dc.src} ${a.dc.start} ${a.dc.stop} ${a.dc.step}`, `write ${raw('dc')} all`);
-    if (a.ac.enabled) L.push(`ac ${a.ac.type || 'dec'} ${a.ac.points} ${a.ac.fstart} ${a.ac.fstop}`, `write ${raw('ac')} all`);
-    if (a.noise.enabled && a.noise.src) {
-      const out = Netlist.net(a.noise.out) + (a.noise.ref ? ',' + Netlist.net(a.noise.ref) : '');
-      L.push(`noise v(${out}) ${a.noise.src} dec ${a.noise.points} ${a.noise.fstart} ${a.noise.fstop}`, 'setplot noise1', `write ${raw('noise')} all`, 'setplot noise2', `write ${raw('noiseint')} all`);
-    }
-    if (a.tran.enabled) {
-      const stop = parseSI(a.tran.stop);
-      const step = a.tran.step || spiceNum(stop / 1000);
-      L.push(`tran ${step} ${a.tran.stop}${a.tran.start || a.tran.maxstep ? ' ' + (a.tran.start || '0') : ''}${a.tran.maxstep ? ' ' + a.tran.maxstep : ''}${a.tran.uic ? ' uic' : ''}`, `write ${raw('tran')} all`);
-    }
+    L.push(...AN.ngspiceLines(this.state.analyses, this.anaCtx(run)));
     if (this.state.control) L.push(...this.state.control.split('\n'));
     L.push('quit');
     return L;
@@ -1233,7 +1497,9 @@ const ANA = {
     const sim = this.sim();
     const vars = Object.fromEntries(this.state.vars.filter((v) => v.name).map((v) => [v.name, v.value]));
     if (run && run.sweep != null) vars[this.state.sweep.var] = run.sweep;
-    let top = d, opts = { mode: 'sim', top: 'tb', sim, vars };
+    // the S-parameter analysis' input and output ports are numbered 1 and 2 in the deck (its post step renames back)
+    const portMap = sim === 'ngspice' ? AN.deckPortMap(this.state.analyses, this.anaCtx(run)) : null;
+    let top = d, opts = { mode: 'sim', top: 'tb', sim, vars, portMap };
     if (type === 'config') {
       const cfg = this.ws.read(d.lib, d.cell, d.view);
       if (!cfg || !cfg.top) throw new Error('the config has no top cellview');
@@ -1272,28 +1538,15 @@ const ANA = {
       for (const m of setup.models) if (!Host.fs.exists(m.file)) throw new Error(`Xyce model file not found: ${m.file}`);
       if (this.state.control || this.state.controlPre) this.log('the extra control lines are ngspice commands: not used with Xyce', 'warn');
       const decks = {};
-      for (const [k, line] of Object.entries(this.xyceAnalyses())) decks[k] = Netlist.xyceDeck(this.ws, top, { ...setup, analysis: line }, nl);
+      for (const [k, line] of Object.entries(this.xyceAnalyses(run))) decks[k] = Netlist.xyceDeck(this.ws, top, { ...setup, analysis: line }, nl);
       return { text: Object.entries(decks).map(([k, v]) => `* ======== ${k}.cir ========\n${v}`).join('\n'), decks, nl };
     }
-    const deck = Netlist.simDeck(this.ws, top, { ...setup, control: this.controlLines(rdir || this.simDir()) }, nl);
+    const deck = Netlist.simDeck(this.ws, top, { ...setup, control: this.controlLines(rdir || this.simDir(), run) }, nl);
     return { text: deck, decks: { input: deck }, nl };
   },
 
   // Xyce analysis statements, one deck each (Xyce runs one analysis per netlist)
-  xyceAnalyses() {
-    const a = this.state.analyses;
-    const out = {};
-    if (a.op.enabled) out.op = '.op';
-    if (a.dc.enabled && a.dc.src) out.dc = `.dc ${a.dc.src} ${a.dc.start} ${a.dc.stop} ${a.dc.step}`;
-    if (a.ac.enabled) out.ac = `.ac ${a.ac.type || 'dec'} ${a.ac.points} ${a.ac.fstart} ${a.ac.fstop}`;
-    if (a.noise.enabled && a.noise.src) out.noise = `.noise v(${Netlist.net(a.noise.out)}${a.noise.ref ? ',' + Netlist.net(a.noise.ref) : ''}) ${a.noise.src} dec ${a.noise.points} ${a.noise.fstart} ${a.noise.fstop}`;
-    if (a.tran.enabled) {
-      const stop = parseSI(a.tran.stop);
-      const step = a.tran.step || spiceNum(stop / 1000);
-      out.tran = `.tran ${step} ${a.tran.stop}${a.tran.start || a.tran.maxstep ? ' ' + (a.tran.start || '0') : ''}${a.tran.maxstep ? ' ' + a.tran.maxstep : ''}${a.tran.uic ? ' uic' : ''}`;
-    }
-    return out;
-  },
+  xyceAnalyses(run = null) { return AN.xyceStatements(this.state.analyses, { ...this.anaCtx(run), sim: 'xyce' }); },
 
   // Icarus Verilog: the Verilog blocks of the netlist, compiled as one design (icd_cosim) and staged in the run folder
   async compileVerilog(nl, rdir) {
@@ -1389,10 +1642,13 @@ const ANA = {
   },
 
   async run() {
-    if (this.running) return;
+    if (this.running || this.asking) return;
     const sim = this.sim();
     const ng = this.simPath();
     if (!ng) { toast(`${this.simLabel()} not found (Library Manager > Tools > Settings)`, 'error'); return; }
+    // the analyses to run with a required field unset: asked for now (Cancel: no run)
+    if (!(await this.askAtRun())) return;
+    if (this.running) return;
     this.saveState();
     const runs = this.runList();
     const base = this.simDir();
@@ -1408,6 +1664,8 @@ const ANA = {
     this.render();
     this.startTimer();
     this.log(`${runs.length} run${runs.length > 1 ? 's' : ''} in ${tilde(base)}`);
+    // the chosen and enabled analyses that do not run (an issue: unset or wrong arguments, not with this simulator)
+    for (const p of AV.analysisPills(this.state.analyses, this.anaCtx())) if (p.issue) this.log(`${ANALYSIS_LABEL[p.k]} is not run: ${p.issue}`, 'warn');
     const env = this.procEnv(Tech.spiceEnv(this.tech));
     // no time limit unless Simulator Options sets one (Stop ends a run at any time)
     const limit = this.runLimit() || undefined;
@@ -1485,7 +1743,7 @@ const ANA = {
           res = await Host.proc.run({ cmd: ng, args: ['input.sim'], cwd: dir, env: this.procEnv(Vacask.env(this.tech)), timeout: limit, onStart: (id) => this.running.procs.add(id) }, onLine);
           Host.fs.writeText(Host.path.join(dir, 'vacask.log'), logLines.join('\n'));
           const an0 = this.state.analyses;
-          const ran = ['op', 'dc', 'ac', 'noise', 'tran'].filter((k) => an0[k].enabled);
+          const ran = AN.runnable(an0, { ...this.anaCtx(r), sim: 'vacask' }, ['op', 'dc', 'ac', 'noise', 'tran']);
           const dcScale = an0.dc.src === 'temp' ? 'temp-sweep' : /^i/i.test(an0.dc.src || '') ? 'i-sweep' : 'v-sweep';
           for (const e of Vacask.convertResults(dir, ran, { dcScale })) this.log(`${pre}${e}`, 'error');
         } else {
@@ -1496,13 +1754,17 @@ const ANA = {
           Host.fs.writeText(Host.path.join(dir, 'ngspice.log'), logLines.join('\n'));
         }
         const an = this.state.analyses;
-        const expected = ['op', 'tran', 'dc', 'ac', 'noise'].filter((k) => an[k].enabled && (k !== 'dc' || an.dc.src) && (k !== 'noise' || an.noise.src));
+        const actx = this.anaCtx(r);
+        // the registry's JS steps: sweeps assembled into one plot, the noise figure, port numbers, result names
+        const postErr = sim === 'ngspice' && res && !this.running.stopped ? this.postProcess(dir, actx) : [];
+        for (const e of postErr) this.log(`${pre}${e}`, 'error');
+        const expected = AN.expectedFiles(an, actx);
         const missing = expected.filter((k) => !Host.fs.exists(Host.path.join(dir, k + '.raw')));
         const fatal = sim === 'xyce' ? /^\s*(Error|Netlist error|Xyce Abort)|Simulation aborted/i : sim === 'vacask' ? Vacask.FATAL : /^Error|simulation\(s\) aborted|fatal/i;
-        const ok = res && res.code === 0 && !res.timedOut && !missing.length && !logLines.some((l) => fatal.test(l.trim()));
+        const ok = res && res.code === 0 && !res.timedOut && !missing.length && !postErr.length && !logLines.some((l) => fatal.test(l.trim()));
         if (missing.length) this.log(`[${r.label}] no results for: ${missing.join(', ')}`, 'error');
         if (res && res.timedOut) this.log(`[${r.label}] stopped at the run time limit of ${limit} s (Setup > Simulator Options)`, 'error');
-        results[i] = { ...r, dir, ok, error: ok ? null : res.timedOut ? 'timeout' : missing.length ? `no ${missing.join('/')} results` : `exit ${res.code}`, values: {} };
+        results[i] = { ...r, dir, ok, error: ok ? null : res.timedOut ? 'timeout' : missing.length ? `no ${missing.join('/')} results` : postErr.length ? 'post-processing' : `exit ${res.code}`, values: {} };
         this.running.done++;
         this.setRunStat(i, { s: ok ? 'ok' : 'fail', ms: res.ms });
         this.renderStatus(`${r.label}: ${ok ? 'done' : 'failed'} (${(res.ms / 1000).toFixed(1)} s)`);
@@ -1528,7 +1790,7 @@ const ANA = {
     if (changed) { logMsg(`simulation of ${this.state.design.cell} stopped: ${changed} changed during the campaign`, 'error'); toast(`Stopped: ${changed} changed during the runs`, 'error'); }
     if (this.runs.some((x) => x.ok)) {
       this.plotOutputs();
-      if (this.state.analyses.op.enabled && this.state.annotateOp !== false) this.annotate();
+      if (AN.isOn(this.state.analyses.op) && this.state.annotateOp !== false) this.annotate();
     }
   },
   // Xyce names the nodes inside subcircuits xdut:mid; its raw files are rewritten with ngspice's names (xdut.mid), so
@@ -1547,6 +1809,14 @@ const ANA = {
       } catch (err) { this.log(`cannot read ${f}: ${err.message}`, 'warn'); }
     }
   },
+  // the registry's post steps in a run folder (raw files read and written there)
+  postProcess(dir, ctx) {
+    const io = {
+      read: (name) => { const u8 = Host.fs.readBinary(Host.path.join(dir, name + '.raw')); return u8 ? Raw.parse(u8) : null; },
+      write: (name, plot) => { if (!plot) throw new Error(`no results for ${name}.raw`); const e = Host.fs.writeBinary(Host.path.join(dir, name + '.raw'), Raw.write(plot)); if (e) throw new Error(`cannot write ${name}.raw: ${e}`); },
+    };
+    return AN.postProcess(this.state.analyses, ctx, io);
+  },
   stop() {
     if (!this.running) return;
     this.running.stopped = true;
@@ -1557,7 +1827,7 @@ const ANA = {
   loadResults() {
     for (const r of this.runs) {
       r.plots = {};
-      for (const k of ['op', 'tran', 'dc', 'ac', 'noise', 'noiseint']) {
+      for (const k of AN.ALL_KINDS) {
         const f = Host.path.join(r.dir, k + '.raw');
         const u8 = Host.fs.readBinary(f);
         if (!u8) continue;
@@ -1565,22 +1835,29 @@ const ANA = {
       }
     }
   },
+  // the result kind an output is evaluated on: its own, or the first (in AN.KINDS order) whose plot has every signal of
+  // the expression and every bare vector name it uses (nf, s_2_1; design variables excluded); without such a plot the
+  // signals alone decide (as before bare names were looked at)
   analysisFor(o, r) {
     if (o.analysis && o.analysis !== 'auto') return o.analysis;
     const sigs = Expr.signals(o.expr);
-    const order = ['tran', 'ac', 'dc', 'noise', 'op'];
-    for (const k of order) {
-      const p = r.plots[k];
-      if (!p) continue;
-      const names = new Set(p.vars.map((v) => v.name));
-      const ok = sigs.every((s) => s.names.every((n) => {
-        const nm = n.toLowerCase();
-        if (nm === '0') return true;
-        return s.f[0] === 'i' ? names.has(`i(${nm})`) || names.has(`${nm}#branch`) : names.has(`v(${nm})`) || names.has(nm);
-      }));
-      if (ok && (sigs.length || k !== 'op')) return k;
-    }
-    return null;
+    const vars = new Set(this.state.vars.map((v) => v.name));
+    const ids = Expr.names(o.expr).filter((n) => !vars.has(n));
+    const pick = (useIds) => {
+      for (const k of AN.KINDS) {
+        const p = r.plots[k];
+        if (!p) continue;
+        const names = new Set(p.vars.map((v) => v.name));
+        const ok = sigs.every((s) => s.names.every((n) => {
+          const nm = n.toLowerCase();
+          if (nm === '0') return true;
+          return s.f[0] === 'i' ? names.has(`i(${nm})`) || names.has(`${nm}#branch`) : names.has(`v(${nm})`) || names.has(nm);
+        })) && (!useIds || ids.every((n) => names.has(n.toLowerCase())));
+        if (ok && (sigs.length || (useIds && ids.length) || k !== 'op')) return k;
+      }
+      return null;
+    };
+    return (ids.length ? pick(true) : null) || pick(false);
   },
   reevaluate(render = true) {
     const vars = Object.fromEntries(this.state.vars.filter((v) => v.name && !Number.isNaN(parseSI(v.value))).map((v) => [v.name, parseSI(v.value)]));
@@ -1594,7 +1871,9 @@ const ANA = {
         if (!k) { r.values[o.name] = 'n/a'; continue; }
         try {
           const v = Expr.run(o.expr, Expr.plotContext(r.plots[k], rv));
-          r.values[o.name] = Expr.isW(v) ? (k === 'op' ? v.re[0] : { wave: true, analysis: k }) : v;
+          // one-point results (op, tf, pz, DC sensitivity) are numbers; a complex one (a pole) its real part unless
+          // the expression takes real/imag/mag itself
+          r.values[o.name] = Expr.isW(v) ? (AN.scalarKind(k, this.state.analyses) ? v.re[0] : { wave: true, analysis: k }) : v;
         } catch (e) { r.values[o.name] = 'error: ' + e.message; }
       }
     }
@@ -1610,7 +1889,7 @@ const ANA = {
       if (o.plot === false) continue;
       const r0 = okRuns[0];
       const k = this.analysisFor(o, r0);
-      if (!k || k === 'op') continue;
+      if (!k || AN.scalarKind(k, this.state.analyses)) continue;
       const v = r0.values[o.name];
       if (v && typeof v === 'object' && v.wave) plot.push({ name: o.name, expr: o.expr, analysis: k });
     }

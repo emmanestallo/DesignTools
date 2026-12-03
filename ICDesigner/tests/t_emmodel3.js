@@ -193,7 +193,7 @@
         for (const m of ANA.state.models) m.enabled = false;
         const a = ANA.state.analyses;
         for (const k of ['op', 'tran', 'dc', 'ac', 'noise']) a[k].enabled = false;
-        Object.assign(a.ac, { enabled: true, type: 'dec', points: '40', fstart: '100meg', fstop: '20g' });
+        Object.assign(a.ac, { added: true, enabled: true, type: 'dec', points: '40', fstart: '100meg', fstop: '20g' });
         ANA.state.temps = '27'; ANA.state.outputs = []; ANA.state.sweep = { var: '', values: '' }; ANA.state.corners = [];
         await ANA.run();
         const r = ANA.runs[0] || {};

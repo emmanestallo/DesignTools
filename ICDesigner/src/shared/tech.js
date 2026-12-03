@@ -72,6 +72,24 @@ const Tech = (() => {
       spice: (c) => `${c.elem('H')} ${c.n.PLUS} ${c.n.MINUS} ${c.ref(c.p.vname)} ${q(c.p.r)}` },
     cccs: { sym: 'cccs', prefix: 'F', pins: ['PLUS', 'MINUS'], params: [P('vname', 'V0', 'Controlling source'), P('gain', '1', 'Current gain')], show: ['vname', 'gain'],
       spice: (c) => `${c.elem('F')} ${c.n.PLUS} ${c.n.MINUS} ${c.ref(c.p.vname)} ${q(c.p.gain)}` },
+    // RF port: a source of internal resistance z0 (Thevenin) with port number num, for the S-parameter analysis (and as the
+    // input of a noise figure). ngspice: a V source with portnum and z0 (the deck renumbers the ports so that the chosen
+    // input is 1 and the output 2: ctx.portnum). Xyce: a V source behind a noiseless resistor (a VCCS on its own
+    // terminals, conductance 1/z0; VACASK: a resistor with noisy=0), exact in op, dc, ac and tran and noiseless like
+    // ngspice's port. Top cell only
+    port: { sym: 'port', prefix: 'V', pins: ['PLUS', 'MINUS'], label: 'RF port',
+      params: [P('num', '1', 'Port number'), P('z0', '50', 'Port impedance z0 (Ω)'), P('dc', '0', 'DC voltage (behind z0)'), P('acm', '0', 'AC magnitude')], show: ['num', 'z0'],
+      note: 'An RF port for the S-parameter analysis: a source with the internal resistance z0 (its DC and AC voltages are behind z0). Number the ports 1, 2, …; the analysis setup names the input and the output port. Top cell only.',
+      spice: (c) => {
+        if (!c.top) throw new Error('an RF port belongs in the top cell (the testbench)');
+        const z0 = q(has(c.p.z0) ? c.p.z0 : 50);
+        if (c.sim === 'xyce') {
+          const e = c.elem('V'), x = `icd_${e.toLowerCase()}_z0`;
+          return [`${e} ${x} ${c.n.MINUS} dc ${q(c.p.dc || 0)}${acPart(c.p)}`, `G${e}_z0 ${x} ${c.n.PLUS} ${x} ${c.n.PLUS} {1/(${z0.replace(/^\{|\}$/g, '')})}`].join('\n');
+        }
+        return src2(c, `dc ${q(c.p.dc || 0)} ac ${q(has(c.p.acm) ? c.p.acm : 0)} portnum ${c.portnum ? c.portnum(c.p.num) : q(c.p.num)} z0 ${z0}`);
+      },
+      lvs: (c) => `* ${c.elem('V')}: RF port, not compared by LVS` },
     iprobe: { sym: 'iprobe', prefix: 'V', pins: ['PLUS', 'MINUS'], params: [], show: [],
       spice: (c) => `${c.elem('V')} ${c.n.PLUS} ${c.n.MINUS} dc 0` },
     sw: { sym: 'sw', prefix: 'S', pins: ['P', 'M', 'NCP', 'NCM'], params: [P('vt', '0.9', 'Threshold'), P('vh', '0.1', 'Hysteresis'), P('ron', '1', 'On resistance'), P('roff', '1g', 'Off resistance')], show: ['vt'],
@@ -150,6 +168,15 @@ const Tech = (() => {
       vccs: (c) => Vacask.inst(c.elem('G'), [c.n.PLUS, c.n.MINUS, c.n.NCP, c.n.NCM], 'vccs', [`gain=${V(c.p.gm)}`]),
       ccvs: (c) => two(c, 'H', 'ccvs', 'PLUS', 'MINUS', [`ctlinst=${Vacask.str(c.ref(c.p.vname))}`, `gain=${V(c.p.r)}`]),
       cccs: (c) => two(c, 'F', 'cccs', 'PLUS', 'MINUS', [`ctlinst=${Vacask.str(c.ref(c.p.vname))}`, `gain=${V(c.p.gain)}`]),
+      // the port as a vsource behind a noiseless resistor (noisy=0): exact in op, dc, ac and tran, noiseless like
+      // ngspice's port (VACASK 0.3.4's vccs controlled by its own terminals passes no current, so not that)
+      port: (c) => {
+        if (!c.top) throw new Error('an RF port belongs in the top cell (the testbench)');
+        const e = c.elem('V'), x = Vacask.node(`icd_${e.toLowerCase()}_z0`);
+        c.source(e, c.p.dc);
+        return [Vacask.inst(e, [x, c.n.MINUS], 'vsource', [`dc=${V(c.p.dc || 0)}`, ...vac(c.p)]),
+          Vacask.inst(`R${e}_z0`, [x, c.n.PLUS], 'resistor', [`r=${V(has(c.p.z0) ? c.p.z0 : 50)}`, 'noisy=0'])].join('\n');
+      },
       iprobe: (c) => { c.source(c.elem('V'), '0'); return two(c, 'V', 'vsource', 'PLUS', 'MINUS', ['dc=0']); },
       hiernet: (c) => { throw new Error(`hierarchical net connection to ${c.p.path}: VACASK has no hierarchical node names (simulate with ngspice or Xyce, or bring the net out as a pin of the cell)`); },
       // no hysteresis (that is state): a smooth switch, log-conductance from 1/roff to 1/ron over vh around vt

@@ -301,5 +301,27 @@ const axis = (a, b, unit, n = 6) => { const x = P.linAxis(a, b, unit, n); return
   ok(P.slotColor(9, true) === P.PALETTE.dark[1] && P.slotColor(2, false) === '#00b894', 'slot colours by theme');
 }
 
+// ---------------------------------------------------------------- navigator envelope: the closed x range
+{
+  // a three-point sweep (noise against temperature -40, 27, 125) over 300 columns: the last point maps to x = 300
+  // exactly and must land in the last column (it was dropped, so the navigator drew the curve only up to 27)
+  const x = [-40, 27, 125], y = [1, 2, 3], w = 300;
+  const X = (v) => ((v - -40) / (125 - -40)) * w;
+  const env = P.envelope(x, y, w, X);
+  const cols = [...env.mx.keys()].filter((i) => !Number.isNaN(env.mx[i]));
+  ok(JSON.stringify(cols) === JSON.stringify([0, Math.floor(X(27)), w - 1]), 'envelope: first, middle and last point of a 3-point sweep in columns 0, mid, w-1', JSON.stringify(cols));
+  ok(env.mx[w - 1] === 3 && env.mn[w - 1] === 3 && env.mx[0] === 1, 'envelope: end-point values kept');
+  // brute force on random data: every sample inside [0, w] is in its column (the right edge in w - 1), others dropped
+  for (let rep = 0; rep < 20; rep++) {
+    const n = 1 + Math.floor(rnd() * 50), xs = Array.from({ length: n }, () => rnd() * 1.2 - 0.1).sort((a, b) => a - b), ys = xs.map(() => rnd());
+    const W = 1 + Math.floor(rnd() * 40), M = (v) => v * W;
+    xs.push(1); ys.push(0.5);
+    const e = P.envelope(xs, ys, W, M);
+    const mn = new Array(W).fill(Infinity), mx = new Array(W).fill(-Infinity);
+    xs.forEach((v, i) => { const p = M(v); if (p < 0 || p > W) return; const c = Math.min(W - 1, Math.floor(p)); mn[c] = Math.min(mn[c], ys[i]); mx[c] = Math.max(mx[c], ys[i]); });
+    ok([...Array(W).keys()].every((c) => (mx[c] === -Infinity ? Number.isNaN(e.mx[c]) : e.mx[c] === mx[c] && e.mn[c] === mn[c])), `envelope = brute force (n ${n}, w ${W})`);
+  }
+}
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

@@ -29,9 +29,9 @@ The screenshots were taken from the demo libraries that the tests build (`tests/
 | | |
 |---|---|
 | ![](screenshots/11_ana_transient.png) | ![](screenshots/13_waveforms_transient.png) |
-| Analysis window after a single transient run: run bar with the simulator switch, setup panel, analysis cards, outputs table with values and specs, Log tab. | Waveform viewer: cursors A and B at the 50 % points of in and out (Δx = tpHL), legend chips with the values at the mouse, navigator and trace table. |
+| Analysis window after a single transient run: run bar with the simulator switch, setup panel, the list of chosen analyses (operating point and transient), outputs table with values and specs, Log tab. | Waveform viewer: cursors A and B at the 50 % points of in and out (Δx = tpHL), legend chips with the values at the mouse, navigator and trace table. |
 | ![](screenshots/14_ana_netlist.png) | ![](screenshots/15_ana_analysis_dialog.png) |
-| The Netlist tab: the deck sent to ngspice, with line numbers and colouring. | Analysis setup (op/tran/dc/ac/noise). |
+| The Netlist tab: the deck sent to ngspice, with line numbers and colouring. | The Choose Analyses dialog on the transient: the analysis types by group (check mark: in the list), and the form of the selected type with its notes, scrolling inside the dialog. |
 | ![](screenshots/58_ana_running.png) | ![](screenshots/16_ana_corners_results.png) |
 | A corner run in progress: progress bar, elapsed time and the run map, one cell per run. | Corners × temperatures: outputs table with Min, Max, Pass and run columns, the specs pill, and the Results matrix with range bars, worst case and Min/Max/Mean. |
 | ![](screenshots/17_waveforms_corners.png) | ![](screenshots/18_ana_ac_sweep.png) |
@@ -42,6 +42,10 @@ The screenshots were taken from the demo libraries that the tests build (`tests/
 | Trace style: palette slot or custom colour, width and dash. | X-Y graph: the Lissajous figure `yvsy(v(out), v(in))` of an RC low-pass at its −3 dB frequency (steady state, saved from 20 ns); cursors A and B are times. |
 | ![](screenshots/62_wave_xy_nyquist.png) | ![](screenshots/63_wave_light_theme.png) |
 | X-Y graph: the Nyquist plot `yvsy(imag(v(out)), real(v(out)))` for three resistor values; marker A at 159.15 MHz on each curve. | The waveform viewer in the Light theme. |
+| ![](screenshots/65_lna_testbench.png) | ![](screenshots/64_ana_choose_sp_ports.png) |
+| The IHP LNA testbench `lna_tb`: RF port P1 (50 Ω) at the input, a common-source `sg13_lv_nmos` with inductor feeds, RF port P2 at the output, the gate bias VG. | Run with the S-parameter analysis chosen but no ports: the Choose Analyses dialog asks for the input and the output port and marks both fields. |
+| ![](screenshots/66_ana_nfmin_sweep.png) | ![](screenshots/67_wave_nfmin.png) |
+| After the NFmin sweep (VG 0.4 to 1.2 V in 25 mV steps at 2.4 GHz): `ymin(nfmin)` = 70.7 mdB at `xmin(nfmin)` = 0.925 V, where `db20(s_2_1)` = 3.60 dB and Rn = 63.2 Ω. | nfmin, the NF at 50 Ω and `db20(s_2_1)` against VG on a linear axis, cursor A at the optimum. |
 
 ## Layout, DRC and LVS
 
@@ -134,7 +138,7 @@ tests/shots.sh em hdlphy_ihp    # some parts only
 
 | Part | Shots | Script |
 |---|---|---|
-| `main` | 01–31, 40–48, 57–63 | `tests/t_screens.js` |
+| `main` | 01–31, 40–48, 57–67 | `tests/t_screens.js` |
 | `va` | 50, 51 | `tests/t_veriloga.js` (`shots=1`) |
 | `cosim` | 52–56 | `tests/t_cosim.js` (`shots=1`) |
 | `valib` | 70, 71 | `tests/t_valib_pll_shots.js`, running the build script `build_valib_pll.js` (an input, not in the repository) |

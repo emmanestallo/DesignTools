@@ -201,6 +201,49 @@
   });
   await shot('ana:last', '59_ana_log_errors', 1200);
 
+  // ------------------------------------------------------------ RF: NFmin of the IHP LNA against its gate bias (User Guide 9,
+  // worked example): the testbench, Run asking for the ports, the analysis window after the sweep, nfmin against vg
+  await openEd('demo_ihp', 'lna_tb', 'schematic', 1500);
+  await ev('editor', () => { Shell.togglePanel(false); Shell.active.ed.fit(); return 1; });
+  await shot('editor', '65_lna_testbench');
+  await Host.openWindow('ana', { key: 'demo_ihp/lna_tb', lib: 'demo_ihp', cell: 'lna_tb', view: 'schematic', workspace: dir });
+  await sleep(1500);
+  await ev('ana:last', () => {
+    const S = ANA.state;
+    S.vars = [{ name: 'vgs', value: '0.9' }, { name: 'vdd', value: '1.2' }];
+    S.corners = []; S.temps = '27'; S.sweep = { var: '', values: '' };
+    for (const k of Analyses.ORDER) Analyses.removeFrom(S.analyses, k);
+    Object.assign(S.analyses.sp, { added: true, enabled: true, inport: '', outport: '', noise: true, sweep: 'source', swsrc: 'VG', swstart: '0.4', swstop: '1.2', swstep: '0.025', swvalues: '', freq: '2.4g' });
+    S.outputs = [
+      { name: 'nfmin', expr: 'nfmin', analysis: 'sp', plot: true, spec: '' },
+      { name: 'nf_50', expr: 'nf', analysis: 'sp', plot: true, spec: '' },
+      { name: 's21_db', expr: 'db20(s_2_1)', analysis: 'sp', plot: true, spec: '' },
+      { name: 'nfmin_min', expr: 'ymin(nfmin)', analysis: 'sp', plot: false, spec: '< 0.2' },
+      { name: 'vg_opt', expr: 'xmin(nfmin)', analysis: 'sp', plot: false, spec: '' },
+      { name: 's21_at_opt', expr: 'value(db20(s_2_1), xmin(nfmin))', analysis: 'sp', plot: false, spec: '' },
+      { name: 'rn_at_opt', expr: 'value(rn, xmin(nfmin))', analysis: 'sp', plot: false, spec: '' },
+      { name: 'nf50_min', expr: 'ymin(nf)', analysis: 'sp', plot: false, spec: '' },
+    ];
+    ANA.render();
+    window.icdRun = ANA.run();
+    return 1;
+  });
+  await sleep(1200);
+  await shot('ana:last', '64_ana_choose_sp_ports', 300);
+  log.push('lna: ' + JSON.stringify(await ev('ana:last', async () => {
+    const f = (k) => document.querySelector(`.ana-ch-form select[data-key="${k}"]`);
+    if (!f('inport')) return { error: 'no dialog' };
+    f('inport').value = 'VP1'; f('inport').dispatchEvent(new Event('change'));
+    f('outport').value = 'VP2'; f('outport').dispatchEvent(new Event('change'));
+    [...document.querySelectorAll('.modal .modal-buttons .vs-button')].find((b) => b.textContent === 'OK').click();
+    await window.icdRun;
+    const r = ANA.runs[0] || {};
+    return Object.fromEntries(Object.entries(r.values || {}).filter(([, v]) => typeof v === 'number'));
+  })));
+  await shot('ana:last', '66_ana_nfmin_sweep', 1200);
+  await ev('wave', () => { Wave.cursors = { a: 0.925, b: null }; Wave.hoverX = null; Wave.render(); return 1; });
+  await shot('wave', '67_wave_nfmin', 900);
+
   // ------------------------------------------------------------ X-Y: Lissajous figure of an RC low-pass at its -3 dB frequency
   // (the transient saves from 20 ns, after 20 time constants: the figure is the steady state)
   ws.createCell('demo_sky', 'rc_sine_tb');

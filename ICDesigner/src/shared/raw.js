@@ -78,6 +78,12 @@ const Raw = (() => {
         p.re = re.map((a) => Float64Array.from(a));
         if (p.complex) p.im = im.map((a) => Float64Array.from(a));
       }
+      // dB vectors of a complex plot (ngspice's sp: NF, NFmin) and sp's Rn are real numbers stored as complex: marked
+      // real, so that expressions and the waveform viewer read them as real (not their magnitude, not in dB of dB)
+      if (p.complex && p.im) {
+        const sp = /^sp\b|s-parameter/i.test(p.plotname);
+        p.vars.forEach((v, k) => { if ((v.type === 'decibel' || (sp && v.name === 'rn')) && p.im[k].every((x) => x === 0)) v.real = true; });
+      }
       plots.push(p);
     }
     return plots;
@@ -93,11 +99,14 @@ const Raw = (() => {
     if (n.includes('integrated noise')) return 'noiseint';
     if (n.includes('operating point')) return 'op';
     if (n.includes('transfer function')) return 'tf';
-    if (n.includes('s-parameter')) return 'sp';
+    if (n.includes('s-parameter') || /^sp analysis/.test(n)) return 'sp';
+    if (n.includes('noise figure')) return 'nf';
+    if (n.includes('pole-zero')) return 'pz';
+    if (n.includes('sensitivity')) return 'sens';
     return n.split(' ')[0] || 'plot';
   }
   const UNITS = { time: 's', frequency: 'Hz', voltage: 'V', current: 'A', 'voltage-density': 'V/√Hz', 'current-density': 'A/√Hz', temp: '°C',
-    impedance: 'Ω', resistance: 'Ω', admittance: 'S', inductance: 'H', capacitance: 'F' };     // sparam, quality: dimensionless
+    impedance: 'Ω', resistance: 'Ω', admittance: 'S', inductance: 'H', capacitance: 'F', decibel: 'dB' };     // sparam, quality: dimensionless
   const unitOf = (type) => UNITS[type] || (/voltage/.test(type) ? 'V' : /current/.test(type) ? 'A' : '');
 
   // one plot -> binary raw file (the layout parse reads: little-endian doubles, point-major, complex as re/im pairs)

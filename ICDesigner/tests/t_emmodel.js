@@ -446,7 +446,7 @@
         for (const m of ANA.state.models) m.enabled = false;
         const a = ANA.state.analyses, want = ${JSON.stringify(analyses)};
         for (const k of ['op', 'tran', 'dc', 'ac', 'noise']) a[k].enabled = false;
-        for (const [k, v] of Object.entries(want)) Object.assign(a[k], v);
+        for (const [k, v] of Object.entries(want)) Object.assign(a[k], v, v.enabled ? { added: true } : {});
         ANA.state.temps = '27'; ANA.state.outputs = []; ANA.state.sweep = { var: '', values: '' }; ANA.state.corners = [];
         await ANA.run();
         const r = ANA.runs[0] || {};

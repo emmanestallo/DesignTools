@@ -139,7 +139,7 @@ endmodule
       const s = ANA.state, a = s.analyses;
       for (const k of Object.keys(a)) a[k].enabled = false;
       Object.assign(ANA.state, ${JSON.stringify(setup)}.state || {});
-      for (const [k, v] of Object.entries(${JSON.stringify(setup)}.analyses || {})) Object.assign(a[k], v, { enabled: true });
+      for (const [k, v] of Object.entries(${JSON.stringify(setup)}.analyses || {})) Object.assign(a[k], v, { added: true, enabled: true });
       ANA.renderLeft(); ANA.renderRight();
       await ANA.run();
       const r = ANA.runs[0] || {};

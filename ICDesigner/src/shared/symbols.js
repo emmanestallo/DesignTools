@@ -137,6 +137,13 @@ const Symbols = (() => {
       labels: [{ kind: 'name', x: 19, y: 10, anchor: 'start' }, { kind: 'params', x: 19, y: -2, anchor: 'start' }] });
   }
 
+  // RF port: a source circle with its internal resistance drawn as a small zigzag in the upper lead and "P" inside
+  function port() {
+    const shapes = [C(0, -6, 11), L([0, 30], [0, 24], [4, 22], [-4, 19], [4, 16], [-4, 13], [0, 11], [0, 5]), L([0, -17], [0, -30]), T(0, -9, 'P', 9)];
+    return finish({ shapes, pins: [pin('PLUS', 0, 30, 'inout', 'top'), pin('MINUS', 0, -30, 'inout', 'bottom')],
+      labels: [{ kind: 'name', x: 17, y: 10, anchor: 'start' }, { kind: 'params', x: 17, y: -2, anchor: 'start' }] });
+  }
+
   function isource(wave = 'dc') {
     const shapes = [C(0, 0, 15), L([0, 30], [0, 15]), L([0, -15], [0, -30]), L([0, 9], [0, -8]), P([[0, -10], [-4, -3], [4, -3]])];
     if (wave === 'pulse') shapes.push(T(-22, 0, '⎍', 8));
@@ -255,7 +262,7 @@ const Symbols = (() => {
     res2: () => resistor(2), res3: () => resistor(3), cap2: capacitor, ind2: inductor, mutual, diode2: diode,
     ind2b: () => inductorPdk(false), ind3: () => inductorPdk(true), varactor4: varactor,
     npn3: () => bjt(false), pnp3: () => bjt(true), npn4: () => bjt(false, true), pnp4: () => bjt(true, true),
-    vdc: () => vsource('dc'), vpulse: () => vsource('pulse'), vsin: () => vsource('sin'), vpwl: () => vsource('pwl'), vac: () => vsource('ac'),
+    vdc: () => vsource('dc'), vpulse: () => vsource('pulse'), vsin: () => vsource('sin'), vpwl: () => vsource('pwl'), vac: () => vsource('ac'), port,
     idc: () => isource('dc'), ipulse: () => isource('pulse'), isin: () => isource('sin'),
     vcvs: () => controlled('v'), vccs: () => controlled('i'), ccvs: () => ccontrolled('v'), cccs: () => ccontrolled('i'),
     gnd: ground, vdd: supply, noconn, iprobe, hiernet, sw: switchSym, a2d: () => bridge(true), d2a: () => bridge(false),

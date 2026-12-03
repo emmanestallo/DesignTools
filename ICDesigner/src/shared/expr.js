@@ -350,7 +350,15 @@ const Expr = (() => {
     return out;
   }
 
-  return { parse, run, evaluate, plotContext, signals, isW, interp, crossings, FN, mag, phaseDeg, unparse, nameUnit };
+  // bare vector names of an expression (nf, s_2_1, frequency): identifiers that are not functions or signals
+  function names(text) {
+    const out = [];
+    const walk = (a) => { if (!a) return; if (a.k === 'id') { if (!out.includes(a.v)) out.push(a.v); } else { walk(a.a); walk(a.b); (a.args || []).forEach(walk); } };
+    try { walk(parse(text)); } catch { /* ignore */ }
+    return out;
+  }
+
+  return { parse, run, evaluate, plotContext, signals, names, isW, interp, crossings, FN, mag, phaseDeg, unparse, nameUnit };
 })();
 
 if (typeof module !== 'undefined') module.exports = { Expr };
