@@ -18,6 +18,7 @@
 // <cell>.s3p)> --test-arg lay3=<layout.json of that cell (PCell, pins la, lb, ct, the three via ports and the setup)>
 // [--test-arg lib3=LCDCO --test-arg cell3=dco_ind] (the names of the run: they are part of the result's stamp). The
 // cell is rebuilt in the neutral workspace, so the copied result is current; the dialog gets the terminal names la, lb.
+// --test-arg theme=<themeID> (e.g. lightModern): the theme of every capture (default: the app's, dark).
 (async () => {
   const A = window.host.launch.args, OUT = A.testOut || '/tmp/t_em_shots', REF = A.emRef || '', REF3 = A.emRef3 || '', PART = A.part || 'all';
   const wsDir = (name) => A.ws || OUT + '/' + name;
@@ -31,6 +32,7 @@
   const SETUP = { stackup: 'SG13G2.xml', fstart: '0', fstop: '30G', points: '401', cell: '1', cpw: '20', margin: '200', energy: '-50', boundary: 'pec', merge: '1', threads: '0' };
   try {
     for (const s of ['../../tests/shot_guard.js', '../shared/layoutdb.js', '../shared/flow.js', '../shared/touchstone.js', '../shared/em.js']) await load(s);
+    if (A.theme) await Host.setSettings({ themeID: A.theme });   // --test-arg theme=lightModern: every capture in that theme
     // the editor's tabs closed before a part re-creates the workspace (one folder for all parts: no stale tab)
     const closeTabs = () => ev('editor', async () => { for (const t of [...Shell.tabs]) await Shell.closeTab(t); return 1; });
     const pdkGds = Host.path.join(Tech.get('ihp-sg13g2').em.workflow(), 'L_2n0_simplified.gds');
@@ -101,7 +103,7 @@
     await sleep(900);
     await ev('editor', () => { const ed = Shell.active.ed; ed.zoomTo([-40000, -6000, 40000, 16000]); return 1; });
     await shot('editor', 'em_light_theme_check');
-    await Host.setSettings({ themeID: 'darkModern' });
+    await Host.setSettings({ themeID: A.theme || 'darkModern' });
     await sleep(600);
     await ev('editor', async () => { await Shell.closeTab(Shell.active); return 1; });
 
