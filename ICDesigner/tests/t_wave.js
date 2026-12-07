@@ -1,7 +1,7 @@
-// ICD_TEST_JS (waveform window): the waveform viewer with synthetic events, checked with numbers; screenshots a..g.
+// ICD_TEST_JS (waveform window): the waveform viewer with synthetic events, checked with numbers; screenshots a..h.
 // The raw files come from small PDK-free ngspice decks:
 //   tests/wave_fixtures.sh <raw>
-//   tests/run.sh tests/t_wave.js <out> wave --test-arg raw=<raw>                       (checks + screenshots a-e, g)
+//   tests/run.sh tests/t_wave.js <out> wave --test-arg raw=<raw>                       (checks + screenshots a-e, g, h)
 //   tests/run.sh tests/t_wave.js <out> wave --size 800x520 --test-arg raw=<raw> --test-arg mode=small   (screenshot f)
 // The result ([test] {...}) has pass:false if a check failed or the page logged an error; the runner also prints
 // "[wave] error: ..." for any console error, which must not appear.
@@ -39,6 +39,10 @@
     for (const p of ps) for (const t of tl) if (same(p, t) && hit(p, t)) bad.push(['tick label under pill', t.txt, p.txt]);
     return { pills: ps.length, ticks: tl.length, bad };
   };
+  // MEASUREMENTS panel: body rows, value-column headers, value cells of a row
+  const mRows = () => [...Wave.measEl.querySelectorAll('tbody tr')];
+  const mHeads = () => [...Wave.measEl.querySelectorAll('thead th.val')].map((t) => t.textContent);
+  const mCells = (tr) => [...tr.querySelectorAll('td.val')];
   const cellText = (id, k) => { const r = rowOf(id); return r && r.c[k] ? r.c[k].textContent : null; };
   const tran = { label: 'rc_tb', dir: RAW + '/tran', files: ['tran.raw'] };
   // cursor value labels vs legend chips and each other, per strip, from the last paint
@@ -263,13 +267,24 @@
     check('navigator click outside centres the window', g.xr[0] < before[0], [before, g.xr]);
     g.xr = null;
   }
-  // ------------------------------------------------------------ calculator: scalar chip, waveform, error, history
+  // ------------------------------------------------------------ calculator: scalar -> measurement row, waveform, error, history
   {
     const nT = Wave.traces.size;
+    check('no measurements: panel hidden', Wave.measures.length === 0 && Wave.measEl.classList.contains('hidden'));
     Wave.calc('ymax(v(out))');
-    const chip = document.querySelector('.wv-chip');
+    const rows = mRows();
     const want = PM.fmtSI(Math.max(...Wave.traces.get(outId).wave.re), '', 6);
-    check('calculator: scalar result chip', chip && chip.textContent.includes(want), chip && chip.textContent);
+    check('calculator: a scalar result is one measurement row (Value column, the number as the chips showed it)', Wave.measures.length === 1 && rows.length === 1 && !Wave.measEl.classList.contains('hidden') &&
+      rows[0].querySelector('td.expr').textContent === 'ymax(v(out))' && rows[0].querySelector('td.val').textContent === want && mHeads().join() === 'Value' && rows[0].querySelector('td.an').textContent === 'Transient',
+      [rows.length, rows[0] && rows[0].textContent, mHeads()]);
+    check('calculator: the value cell carries the raw number', parseFloat(rows[0].querySelector('td.val').title) === Math.max(...Wave.traces.get(outId).wave.re), rows[0].querySelector('td.val').title);
+    check('the calculator row holds only ƒx, the field, Evaluate and the error line', Wave.calcIn.parentElement.children.length === 4, Wave.calcIn.parentElement.children.length);
+    // freq of the 10 ns input pulse over 20 ns: two rising edges, a one-point trace in Hz (drawn without errors)
+    Wave.calc('freq(v(in))');
+    const t1 = [...Wave.traces.values()].pop();
+    Wave.drawAll();
+    check('calculator: freq(v(in)) of the 100 MHz pulse is a one-point trace at 100 MHz, in Hz', Wave.traces.size === nT + 1 && t1.expr === 'freq(v(in))' && t1.wave.x.length === 1 && Math.abs(t1.wave.re[0] / 1e8 - 1) < 1e-9 && Wave.traceUnit(t1) === 'Hz' && Wave.measures.length === 1, [t1.wave.x.length, t1.wave.re[0], Wave.traceUnit(t1)]);
+    Wave.removeTrace(t1.id);
     Wave.calc('v(out)*2');
     check('calculator: waveform added', Wave.traces.size === nT + 1);
     Wave.calc('nosuchfn(v(out))');
@@ -281,6 +296,33 @@
     check('calculator: history with ↑', inp.value === 'v(out)*2', inp.value);
     inp.blur();
     Wave.removeTrace([...Wave.traces.keys()].pop());
+    // five measures: the calculator field keeps its width (the chips squeezed it to about 170 px)
+    for (const e of ['ymin(v(out))', 'pp(v(in))', 'average(v(out))', 'rms(v(ring))']) Wave.calc(e);
+    const iw = Wave.calcIn.getBoundingClientRect().width;
+    R.calcInputWidth = Math.round(iw);
+    check('five measures: calculator input >= 400 px wide at 1400 px', Wave.measures.length === 5 && mRows().length === 5 && iw >= 400, [Wave.measures.length, iw, innerWidth]);
+    const body = Wave.measEl.querySelector('.body');
+    check('five measures: the panel shows all five rows without scrolling', body.scrollHeight <= body.clientHeight + 1, [body.scrollHeight, body.clientHeight]);
+    Wave.calc('ymax(v(ring))');
+    await sleep(60);     // the panel is rebuilt by the render; the new row is scrolled into view once laid out
+    const body6 = Wave.measEl.querySelector('.body'), last = mRows().pop();
+    check('six measures: the panel scrolls vertically, the newest row in view', body6.scrollHeight > body6.clientHeight + 1 && body6.scrollTop > 0 && last.offsetTop + last.offsetHeight <= body6.scrollTop + body6.clientHeight + 1, [body6.scrollHeight, body6.clientHeight, body6.scrollTop]);
+    // values equal a fresh evaluation
+    const ctxT = Expr.plotContext(ds0.plots.tran, ds0.vars || {});
+    check('measurement values = Expr.run on the dataset', Wave.measureTable().rows.every((r) => r.cells[0].v === Expr.run(r.m.expr, ctxT)));
+    // Edit in Calculator, Delete from the row menu, Clear all
+    const r1 = Wave.measureTable().rows[1];
+    const realPopup = Menus.popup; let menu = null; Menus.popup = (items) => { menu = items; };
+    mRows()[1].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    Menus.popup = realPopup;
+    check('row menu: Copy Value, Copy Expression, Edit in Calculator, Delete, Delete All', menu && ['Copy Value', 'Copy Expression', 'Edit in Calculator', 'Delete', 'Delete All'].every((l) => menu.some((i) => i.label === l)), menu && menu.map((i) => i.label));
+    menu.find((i) => i.label === 'Edit in Calculator').action();
+    check('Edit in Calculator puts the expression in the field and focuses it', Wave.calcIn.value === r1.m.expr && document.activeElement === Wave.calcIn, Wave.calcIn.value);
+    Wave.calcIn.value = ''; Wave.calcIn.blur();
+    menu.find((i) => i.label === 'Delete').action();
+    check('row menu Delete removes that row', Wave.measures.length === 5 && !Wave.measures.some((m) => m.id === r1.m.id) && mRows().length === 5);
+    Wave.measEl.querySelector('.wv-meas-clear').click();
+    check('Clear all empties the list and hides the panel', Wave.measures.length === 0 && Wave.measEl.classList.contains('hidden') && !mRows().length);
   }
   // ------------------------------------------------------------ drag a signal from the tree: onto a strip, and below the last strip
   {
@@ -399,6 +441,48 @@
     const lc = labelClash();
     R.labelsB = lc;
     check('(b) AC cursor labels: no overlap, label order = dot order', lc.labels >= 10 && lc.groups === 4 && !lc.bad.length, lc);
+    // ---- measurements of the three runs: one row, one value per run, headed by the run
+    const bwOf = (ds) => Expr.FN.bw(Expr.plotContext(ds.plots.ac, ds.vars || {}).vector('v(out)'));
+    Wave.calc('bw(v(out))');
+    const row = mRows()[0], cells = row ? mCells(row) : [];
+    const heads = mHeads();
+    check('AC runs: bw(v(out)) is one row with three value cells', Wave.measures.length === 1 && mRows().length === 1 && cells.length === 3, [mRows().length, cells.length]);
+    check('AC runs: the value columns are headed by the runs, all different', JSON.stringify(heads) === '["rval=500","rval=1k","rval=2k"]', heads);
+    check('AC runs: each value = Expr.FN.bw on its dataset', Wave.datasets.every((ds, i) => cells[i] && parseFloat(cells[i].title) === bwOf(ds) && cells[i].textContent === PM.fmtSI(bwOf(ds), '', 6)),
+      cells.map((c, i) => [c.textContent, c.title, bwOf(Wave.datasets[i])]));
+    Wave.calc('bw(v(out))');
+    check('AC runs: the same expression again adds no row, its row is highlighted', Wave.measures.length === 1 && mRows().length === 1 && mRows()[0].classList.contains('flash'));
+    Wave.calc('bw(v(nosuch))');
+    check('an expression that fails on every run: inline error, no row', Wave.measures.length === 1 && /nosuch not in the results/.test(Wave.calcErrEl.textContent) && !Wave.calcErrEl.classList.contains('hidden'), Wave.calcErrEl.textContent);
+    mRows()[0].querySelector('td.del button').click();
+    check('× removes the row (and the panel with the last one)', Wave.measures.length === 0 && Wave.measEl.classList.contains('hidden'));
+    for (const e of ['bw(v(out))', 'bw(v(out), 6)', 'value(ph(v(out)), 1g)', 'xmin(ph(v(out)))']) Wave.calc(e);
+    Wave.hoverX = null;
+    await shot('h_measurements_ac');
+    // ---- the results replaced (as after a new run): the rows stay and are evaluated on the new datasets
+    const mBefore = Wave.measures.map((m) => m.id).join();
+    Wave.load({ datasets: ['1k', '2k'].map((r) => ({ label: `rc_tb rval=${r}`, dir: `${RAW}/ac_r${r}`, files: ['ac.raw'] })), plot: [{ name: 'gain', expr: 'v(out)', analysis: 'ac' }], replace: true, title: 'rc_tb' });
+    const fresh = Wave.measures.map((m) => Wave.datasets.map((ds) => Expr.run(m.expr, Expr.plotContext(ds.plots.ac, ds.vars || {}))));
+    const shown = mRows().map((tr) => mCells(tr).map((c) => parseFloat(c.title)));
+    check('after load({ replace: true }): the rows are still there', Wave.measures.map((m) => m.id).join() === mBefore && mRows().length === 4 && JSON.stringify(mHeads()) === '["rval=1k","rval=2k"]', mHeads());
+    check('after load({ replace: true }): values = a fresh evaluation on the new datasets', JSON.stringify(shown) === JSON.stringify(fresh), { shown, fresh });
+    // ---- no dataset of the measure's kind: —
+    Wave.load({ datasets: [tran], plot: [{ name: 'ring', expr: 'v(ring)', analysis: 'tran' }], replace: true, title: 'rc_tb' });
+    check('no dataset of the analysis: every value is —', mRows().length === 4 && mRows().every((tr) => mCells(tr).every((c) => c.textContent === '—')) && mHeads().join() === 'Value', mRows().map((tr) => tr.textContent));
+    // ---- a signal missing in the new datasets: —, the reason in the tooltip
+    Wave.calc('ymax(v(ring))');
+    const nRing = Wave.measures.length;
+    Wave.load({ datasets: [{ label: 'clk', dir: RAW + '/big', files: ['tran.raw'] }], plot: [{ name: 'clk', expr: 'v(clk)', analysis: 'tran' }], replace: true });
+    const ringRow = mRows().find((tr) => tr.querySelector('td.expr').textContent === 'ymax(v(ring))');
+    const rc = ringRow && mCells(ringRow)[0];
+    check('a measure whose signal is missing shows —, the error as tooltip', nRing === 5 && rc && rc.textContent === '—' && /ring not in the results/.test(rc.title), rc && [rc.textContent, rc.title]);
+    // ---- fails on one of two datasets: the row is added, that cell shows —
+    Wave.clearMeasures();
+    Wave.load({ datasets: [tran, { label: 'clk', dir: RAW + '/big', files: ['tran.raw'] }], plot: [], replace: true });
+    Wave.calc('ymax(v(out))');
+    const pc = mRows()[0] ? mCells(mRows()[0]) : [];
+    check('fails on one of two runs: one row, a value and a — with the error as tooltip', Wave.measures.length === 1 && pc.length === 2 && parseFloat(pc[0].title) === Expr.run('ymax(v(out))', Expr.plotContext(Wave.datasets[0].plots.tran)) && pc[1].textContent === '—' && /out not in the results/.test(pc[1].title) && JSON.stringify(mHeads()) === '["rc_tb","clk"]', pc.map((c) => [c.textContent, c.title]));
+    Wave.clearMeasures();
   }
   // ------------------------------------------------------------ DC and noise plot without errors
   {
@@ -669,6 +753,18 @@
     const L = Wave.lastLayout.strips[0], Y = Wave.mapY(L.s, L.yr, L);
     check('decimated path spans the full 0..1 V swing', Math.abs(ymin - Y(1)) < 0.6 && Math.abs(ymax - Y(0)) < 0.6, [ymin, ymax, Y(1), Y(0)]);
     check('decimated path is bounded (<= 4 points per column)', pc.pts.length / 2 <= (L.x1 - L.x0) * (window.devicePixelRatio || 1) * 4 + 16, pc.pts.length / 2);
+    // freq of the 5 GHz clock: a trace in the Transient graph, in Hz, one point per cycle
+    const nG = Wave.graphs.length;
+    Wave.calc('freq(v(clk))');
+    const tf = [...Wave.traces.values()].pop();
+    const gf = Wave.graphOf(tf.id);
+    let worst = 0;
+    for (const v of tf.wave.re) worst = Math.max(worst, Math.abs(v / 5e9 - 1));
+    Wave.drawAll();
+    const Lf = Wave.lastLayout.strips.find((S) => S.s.traces.includes(tf.id));
+    check('freq(v(clk)): a trace in the Transient graph, within 1 % of 5 GHz, unit Hz, axis "frequency (GHz)"', tf.expr === 'freq(v(clk))' && gf === gb && !gf.xy && gf.kind === 'tran' && Wave.graphs.length === nG &&
+      tf.wave.x.length >= 90 && worst < 0.01 && Wave.traceUnit(tf) === 'Hz' && Lf && /^frequency \(GHz\)$/.test(Lf.ax.title), { n: tf.wave.x.length, worst, unit: Wave.traceUnit(tf), title: Lf && Lf.ax.title });
+    check('freq(v(clk)) adds no measurement', Wave.measures.length === 0);
   }
   R.errors = R.errors.filter(Boolean);
   if (R.errors.length) { R.pass = false; R.failed.push('console errors'); }

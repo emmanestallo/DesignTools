@@ -2,6 +2,8 @@
 # tests/shots.sh [part ...] — regenerate the documentation screenshots (docs/screenshots, docs/SCREENSHOTS.md), headless
 # (tests/run.sh, Xvfb), all at 1600x1000. Parts (default: all, in this order):
 #   main        01-31, 40-48, 57-67  tests/t_screens.js (HDLPhy SKY130 import and its transistor-level transient)
+#   wave        68                   tests/t_wave_shots.js (calculator: freq(...) and the measurements; raw files made
+#                                    by tests/wave_fixtures.sh in <root>/wave_raw)
 #   va          50, 51               tests/t_veriloga.js
 #   cosim       52-56                tests/t_cosim.js (Icarus co-simulation, Xyce)
 #   valib       70, 71               tests/t_valib_pll_shots.js running build_valib_pll.js (VACASK)
@@ -36,7 +38,7 @@ DOCS=$HERE/docs/screenshots
 VALIB=${ICD_VALIB_SCRIPT:-$ROOT/build_valib_pll.js}
 WS=$ROOT/ws
 export ICD_TEST_TIMEOUT=${ICD_TEST_TIMEOUT:-5400}
-parts=("$@"); [ ${#parts[@]} -eq 0 ] && parts=(main va cosim valib em hdlphy_ihp em_ct)
+parts=("$@"); [ ${#parts[@]} -eq 0 ] && parts=(main wave va cosim valib em hdlphy_ihp em_ct)
 fail=0
 
 need() { [ -e "$1" ] || { echo "shots.sh: missing $1 ($2)" >&2; exit 2; }; }
@@ -70,6 +72,9 @@ for p in "${parts[@]}"; do
       need "$ROOT/MASH11DSM_SKY130" 'a SKY130 HDLPhy project with a finished run (not in the repository)'
       fresh; rm -rf "$ROOT/pdk_sky130"
       run main t_screens.js --test-arg ws="$WS" --test-arg hdlphyRun="$ROOT/MASH11DSM_SKY130" && putAll main ;;
+    wave)
+      rm -rf "$ROOT/wave_raw"; "$HERE/tests/wave_fixtures.sh" "$ROOT/wave_raw" >/dev/null || { echo "!! wave: fixtures failed"; fail=1; continue; }
+      run wave t_wave_shots.js --test-arg raw="$ROOT/wave_raw" && put wave 68_wave_calculator_measurements 68_wave_calculator_measurements ;;
     va)
       fresh; run va t_veriloga.js --test-arg ws="$WS" --test-arg shots=1
       put va ed_veriloga 50_veriloga_editor; put va ed_va_tb 51_veriloga_instance ;;

@@ -35,13 +35,33 @@ body.light .wv-tip { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
 .wv-tt .grp-act { font-weight: 400; margin-left: 8px; color: var(--fg); }
 .wv-tt input.rename { height: 20px; font-size: 12px; padding: 0 4px; }
 
+/* MEASUREMENTS: numbers of the calculator, one row per expression, one value column per run; grows to five rows, then
+   scrolls; with many runs it scrolls sideways and the Expression column stays */
+.wv-meas { flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--editor); border-top: 1px solid var(--border); }
+.wv-meas .sim-panel-head .vs-button.small { height: 20px; font-size: 11.5px; padding: 0 8px; }
+.wv-meas .body { overflow: auto; max-height: min(152px, 24vh); min-height: 0; }
+.wv-mt { width: auto; min-width: 100%; }
+.wv-mt th.expr, .wv-mt td.expr { position: sticky; left: 0; background: var(--editor); max-width: var(--wv-expr-max, 40vw); overflow: hidden; text-overflow: ellipsis; }
+.wv-mt th.expr { z-index: 2; }
+.wv-mt td.expr { z-index: 1; font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-size: 11.5px; }
+.sim-table.wv-mt tbody tr:hover td.expr { background: linear-gradient(var(--listHover), var(--listHover)), var(--editor); }
+.wv-mt td.an { padding: 0 6px; }
+.wv-mt td.an .pill { height: 16px; font-size: 10px; padding: 0 5px; font-family: inherit; }
+.wv-mt td.val { cursor: copy; }
+.wv-mt td.val:hover { color: var(--accent); }
+.wv-mt td.val.none { cursor: default; color: var(--dimFG); }
+.wv-mt td.val.none:hover { color: var(--dimFG); }
+.wv-mt th.fill, .wv-mt td.fill { width: 100%; padding: 0; }
+.wv-mt th.del, .wv-mt td.del { width: 26px; padding: 0 4px; }
+.wv-mt td.del .icon-btn { width: 20px; height: 20px; color: var(--dimFG); }
+.wv-mt td.del .icon-btn:hover { color: var(--fg); }
+.wv-mt tr.flash td { animation: wv-flash 1.2s ease-out; }
+@keyframes wv-flash { from { background: color-mix(in srgb, var(--accent) 35%, var(--editor)); } }
+
 .calc-row { flex: none; display: flex; gap: 6px; align-items: center; padding: 5px 10px; background: var(--editor); border-top: 1px solid var(--border); min-width: 0; }
 .calc-row .vs-input { height: 24px; flex: 1 1 200px; min-width: 120px; }
 .calc-row .vs-button { flex: none; }
 .wv-fx { font-style: italic; font-family: Georgia, "Times New Roman", serif; font-size: 13px; padding: 0 8px; }
-.wv-chips { display: flex; gap: 4px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
-.wv-chip { cursor: default; max-width: 260px; overflow: hidden; }
-.wv-chip:hover { border-color: var(--focusBorder); }
 .wv-calc-err { color: var(--error); font-size: 12px; min-width: 0; flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .wv-status .dim-sb { opacity: 0.7; }

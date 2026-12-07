@@ -21,12 +21,14 @@ const FUNCS = [
   ['Waveform', 'imag', 'imag(w)', 'imaginary part'], ['Waveform', 'deriv', 'deriv(w)', 'dw/dx'], ['Waveform', 'integ', 'integ(w)', '∫w dx'],
   ['Waveform', 'sqrt', 'sqrt(w)', 'square root'], ['Waveform', 'log10', 'log10(w)', 'log10'], ['Waveform', 'ln', 'ln(w)', 'natural log'],
   ['Waveform', 'exp', 'exp(w)', 'e^w'], ['Waveform', 'clip', 'clip(w, x1, x2)', 'part of w between x1 and x2'],
+  ['Waveform', 'freq', 'freq(w, edge="rise")', 'frequency of each cycle against time'], ['Waveform', 'period', 'period(w, edge="rise")', 'period of each cycle against time'],
+  ['Waveform', 'duty', 'duty(w)', 'duty cycle of each cycle (%)'],
   ['Measure', 'ymax', 'ymax(w)', 'maximum'], ['Measure', 'ymin', 'ymin(w)', 'minimum'], ['Measure', 'xmax', 'xmax(w)', 'x at the maximum'],
   ['Measure', 'xmin', 'xmin(w)', 'x at the minimum'], ['Measure', 'pp', 'pp(w)', 'peak to peak'], ['Measure', 'average', 'average(w)', 'mean over x'],
   ['Measure', 'rms', 'rms(w)', 'rms over x'], ['Measure', 'value', 'value(w, x)', 'w at x'],
   ['Measure', 'cross', 'cross(w, level, n=1, "rise"|"fall"|"either")', 'x of the n-th crossing'],
   ['Measure', 'risetime', 'risetime(w, lo, hi)', 'lo → hi rise time'], ['Measure', 'falltime', 'falltime(w, hi, lo)', 'hi → lo fall time'],
-  ['Measure', 'slewrate', 'slewrate(w, lo, hi)', '(hi − lo)/risetime'], ['Measure', 'freq', 'freq(w)', 'frequency'], ['Measure', 'period', 'period(w)', '1/freq'],
+  ['Measure', 'slewrate', 'slewrate(w, lo, hi)', '(hi − lo)/risetime'], ['Measure', 'frequency', 'frequency(w)', 'average frequency (cycles/time)'],
   ['Measure', 'overshoot', 'overshoot(w)', 'overshoot (%)'], ['Measure', 'settling', 'settling(w, tol%)', 'settling time'],
   ['Measure', 'initial', 'initial(w)', 'first value'], ['Measure', 'final', 'final(w)', 'last value'],
   ['Measure', 'bw', 'bw(w, db=3)', '−db bandwidth'], ['Measure', 'ugf', 'ugf(w)', 'unity-gain frequency'], ['Measure', 'pm', 'pm(w)', 'phase margin (°)'],
@@ -38,6 +40,23 @@ const FUNCS = [
 const rgbOf = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const mix = (a, b, t) => { const p = rgbOf(a), q = rgbOf(b); return `rgb(${p.map((v, i) => Math.round(q[i] + (v - q[i]) * t)).join(',')})`; };
 const alpha = (hex, a) => `rgba(${rgbOf(hex).join(',')},${a})`;
+
+// the run part of a dataset label "<cell> <run>" (the analysis window's runs); a one-word label as it is ("EM", "model")
+const runTag = (l) => (/\s/.test(l) ? l.split(' ').slice(1).join(' ') : l);
+// MEASUREMENTS model: measures [{ id, expr, kind }] and datasets -> { cols, rows }. One column per dataset that has the
+// analysis of at least one measure (headed by its run, "Value" when there is one column; a single "Value" column when no
+// dataset has any); one row per measure with a cell per column: { v } the number, { err } why there is none (no analysis
+// of the measure's kind in that dataset, or the evaluation failed). value(m, ds) returns the number or throws.
+function measureTable(measures, datasets, value) {
+  const kinds = new Set(measures.map((m) => m.kind));
+  const dss = datasets.filter((d) => Object.keys(d.plots).some((k) => kinds.has(k)));
+  const cols = dss.length ? dss.map((d) => ({ ds: d, head: dss.length > 1 ? runTag(d.label) : 'Value', title: d.label })) : [{ ds: null, head: 'Value', title: 'no results' }];
+  const rows = measures.map((m) => ({ m, cells: cols.map((c) => {
+    if (!c.ds || !c.ds.plots[m.kind]) return { err: `${c.ds ? c.ds.label : 'The results'}: no ${KIND_LABEL[m.kind] || m.kind} results` };
+    try { return { v: value(m, c.ds) }; } catch (e) { return { err: e.message }; }
+  }) }));
+  return { cols, rows };
+}
 
 const Wave = {
   datasets: [],   // { id, label, dir, plots: { kind: plot }, vars }
@@ -56,7 +75,8 @@ const Wave = {
   showInternal: false,
   treeW: store.get('wv.treeW', 270),
   calcHist: store.get('wv.calcHist', []),
-  calcChips: [],
+  measures: [],   // numbers of the calculator: { id, expr, kind }; their values are evaluated on the datasets (measureValue)
+  mVals: new Map(),   // measureValue cache, `${measure id}|${dataset id}` -> { v } | { err }; cleared when the datasets change
   seq: 1,
 
   init() {
@@ -76,7 +96,9 @@ const Wave = {
   fitPanels() {
     if (this.treeEl) this.treeEl.style.width = Math.round(Math.min(this.treeW, Math.max(160, window.innerWidth * 0.3))) + 'px';
     const ch = this.centerEl ? this.centerEl.clientHeight || window.innerHeight : window.innerHeight;
-    if (this.tableEl) this.tableEl.style.height = Math.round(Math.max(56, Math.min(this.tableH, ch * 0.3, ch - 330))) + 'px';
+    this.sizeMeasures();
+    const mh = this.measEl && this.measEl.isConnected ? this.measEl.offsetHeight : 0;
+    if (this.tableEl) this.tableEl.style.height = Math.round(Math.max(56, Math.min(this.tableH, ch * 0.3, ch - 330 - mh))) + 'px';
   },
 
   // ------------------------------------------------------------ data
@@ -95,6 +117,7 @@ const Wave = {
     }
     const ds = { id: 'd' + this.seq++, label, dir, plots, vars };
     this.datasets.push(ds);
+    this.mVals.clear();
     return ds;
   },
   openFile(f) {
@@ -123,17 +146,16 @@ const Wave = {
     for (const nm of ['l', 'q', 'ldiff', 'qdiff']) if (has.has(nm)) this.addTrace(ds, 'sp', nm, { newStrip: true });
   },
   // from the analysis window: { datasets: [{ label, dir, files }], plot: [{ name, expr, analysis }], replace, vars, title }
+  // the measurements stay and are evaluated on the new datasets
   load(m) {
-    if (m.replace) this.clearAll(false);
+    if (m.replace) this.clearAll(false, true);
     const dss = m.datasets.map((d) => this.addDataset(d.label, d.dir, d.files, m.vars || {}));
     const multi = dss.length > 1;
-    // the run part of a dataset label "<cell> <run>" (the analysis window's runs); a one-word label as it is ("EM", "model")
-    const tag = (l) => (/\s/.test(l) ? l.split(' ').slice(1).join(' ') : l);
     for (const o of m.plot || []) {
       let strip = null;
       dss.forEach((ds, i) => {
         if (!ds.plots[o.analysis]) return;
-        const id = this.addTrace(ds, o.analysis, o.expr, { label: multi ? `${o.name} ${tag(ds.label)}` : o.name, newStrip: !strip, strip, slot: multi ? i : null });
+        const id = this.addTrace(ds, o.analysis, o.expr, { label: multi ? `${o.name} ${runTag(ds.label)}` : o.name, newStrip: !strip, strip, slot: multi ? i : null });
         if (id && !strip) strip = this.stripOf(id);
       });
     }
@@ -141,8 +163,11 @@ const Wave = {
     if (m.title) { this.docTitle = m.title; Host.setTitle(`Waveforms — ${m.title}`); }
     this.render();
   },
-  clearAll(rerender = true) {
+  // File › Clear All also removes the measurements; replacing the results (load with replace) keeps them
+  clearAll(rerender = true, keepMeasures = false) {
     this.datasets = [];
+    this.mVals.clear();
+    if (!keepMeasures) this.measures = [];
     this.graphs = [];
     this.traces.clear();
     this.active = null;
@@ -199,7 +224,7 @@ const Wave = {
     if (!plot) { toast(`${ds.label} has no ${kind} results`, 'warn'); return null; }
     let w;
     try { w = Expr.run(expr, Expr.plotContext(plot, ds.vars || {})); } catch (e) { toast(`${expr}: ${e.message}`, 'error'); this.calcError(`${expr}: ${e.message}`); return null; }
-    if (!Expr.isW(w)) { this.calcResult(expr, w); return null; }
+    if (!Expr.isW(w)) { this.addMeasure(expr, kind); this.renderMeasures(); return null; }
     // X-Y waveforms (yvsy) go to the X-Y graph of their abscissa; the analysis kind stays the one evaluated on
     const xyInfo = w.xy ? { xname: w.xname || 'x', xunit: this.varUnit(plot, w.xname) ?? w.xunit ?? '', pname: w.pname || plot.vars[0].name } : null;
     const g = this.graphFor(kind, xyInfo, true, { xname: w.xname, touchstone: !!plot.touchstone });
@@ -228,6 +253,9 @@ const Wave = {
     }
     const v = plot.vars.find((x) => x.name === expr.toLowerCase());
     if (v) return Raw.unitOf(v.type);
+    // per-cycle functions: frequency, period, duty cycle against time
+    const pc = Expr.nameUnit(expr);
+    if (pc === 'Hz' || pc === 's' || pc === '%') return pc;
     if (/^(v|vm|vr|vi)\(/i.test(expr)) return 'V';
     if (/^(i|im)\(/i.test(expr)) return 'A';
     if (w && w.name) { const u = plot.vars.find((x) => x.name === w.name); if (u) return Raw.unitOf(u.type); }
@@ -347,7 +375,7 @@ const Wave = {
       center.append(this.tableEl);
       this.buildTable();
     }
-    center.append(this.buildCalc());
+    center.append(this.buildMeasures(), this.buildCalc());
     this.root.append(this.buildStatus());
     this.renderTree();
     this.fitPanels();
@@ -2002,11 +2030,10 @@ const Wave = {
       } else if (e.key === 'Escape') { inp.value = ''; this.histPos = null; this.calcError(null); }
     });
     inp.addEventListener('input', () => { this.histPos = null; });
-    this.calcChipsEl = h('div', { class: 'wv-chips' });
     this.calcErrEl = h('div', { class: 'wv-calc-err hidden' });
     const fx = h('button', { class: 'vs-button secondary small wv-fx', title: 'Insert a function', onclick: (e) => this.funcMenu(e) }, 'ƒx');
-    this.renderChips();
-    return h('div', { class: 'calc-row' }, fx, inp, h('button', { class: 'vs-button small', onclick: () => this.calc(inp.value) }, 'Evaluate'), this.calcErrEl, this.calcChipsEl);
+    this.calcError(this.calcErr);
+    return h('div', { class: 'calc-row' }, fx, inp, h('button', { class: 'vs-button small', onclick: () => this.calc(inp.value) }, 'Evaluate'), this.calcErrEl);
   },
   funcMenu(e) {
     const groups = {};
@@ -2036,24 +2063,20 @@ const Wave = {
     const dss = this.datasets.filter((d) => d.plots[kind]);
     if (!dss.length) { this.calcError('No results to evaluate on'); return; }
     const errs = [];
-    let strip = null;
+    let strip = null, nums = 0;
     dss.forEach((ds, i) => {
       try {
         const v = Expr.run(t, Expr.plotContext(ds.plots[kind], ds.vars || {}));
         if (Expr.isW(v)) {
           const id = this.addTrace(ds, kind, t, { newStrip: !strip && !this.overlay, strip, label: dss.length > 1 ? `${t} ${ds.label}` : t, slot: dss.length > 1 ? i : null });
           if (id && !strip) strip = this.stripOf(id);
-        } else this.calcResult(dss.length > 1 ? `${t} · ${ds.label}` : t, v, false);
+        } else nums++;
       } catch (e) { errs.push(`${dss.length > 1 ? ds.label + ': ' : ''}${e.message}`); }
     });
+    // a number on at least one dataset: one measurement row, with a value per dataset (a failing one shows —)
+    if (nums) this.addMeasure(t, kind);
     if (errs.length) this.calcError(errs.join('   '));
     this.render();
-  },
-  calcResult(expr, v, render = true) {
-    const s = typeof v === 'number' ? PM.fmtSI(v, '', 6) : String(v);
-    this.lastCalc = `${expr} = ${s}`;
-    this.calcChips = [{ expr, text: s, raw: v }].concat(this.calcChips.filter((c) => c.expr !== expr)).slice(0, 5);
-    if (render) this.renderChips();
   },
   calcError(msg) {
     this.calcErr = msg;
@@ -2062,17 +2085,92 @@ const Wave = {
     this.calcErrEl.title = msg || '';
     this.calcErrEl.classList.toggle('hidden', !msg);
   },
-  renderChips() {
-    const el = this.calcChipsEl;
+
+  // ------------------------------------------------------------ measurements
+  // one row per expression and analysis kind: an expression already listed is not added again, its row is highlighted
+  addMeasure(expr, kind) {
+    let m = this.measures.find((x) => x.expr === expr && x.kind === kind);
+    if (!m) { m = { id: 'm' + this.seq++, expr, kind }; this.measures.push(m); }
+    this.flashMeasure = m.id;
+    return m;
+  },
+  removeMeasure(id) { this.measures = this.measures.filter((m) => m.id !== id); this.renderMeasures(); },
+  clearMeasures() { this.measures = []; this.renderMeasures(); },
+  // the number of a measure on a dataset (throws with the reason when there is none), cached until the datasets change
+  measureValue(m, ds) {
+    const key = `${m.id}|${ds.id}`;
+    let c = this.mVals.get(key);
+    if (!c) {
+      try {
+        const v = Expr.run(m.expr, Expr.plotContext(ds.plots[m.kind], ds.vars || {}));
+        c = typeof v === 'number' ? { v } : { err: Expr.isW(v) ? 'the result is a waveform, not a number' : 'the result is not a number' };
+      } catch (e) { c = { err: e.message }; }
+      this.mVals.set(key, c);
+    }
+    if (c.err != null) throw new Error(c.err);
+    return c.v;
+  },
+  measureTable() { return measureTable(this.measures, this.datasets, (m, ds) => this.measureValue(m, ds)); },
+  buildMeasures() {
+    this.measEl = h('div', { class: 'wv-meas hidden' });
+    this.renderMeasures();
+    return this.measEl;
+  },
+  // the MEASUREMENTS panel: shown while there is a measure, rebuilt from measureTable() on every change
+  renderMeasures() {
+    const el = this.measEl;
     if (!el) return;
     clear(el);
-    for (const c of this.calcChips) {
-      el.append(h('button', { class: 'pill wv-chip', title: `${c.expr} = ${typeof c.raw === 'number' ? c.raw : c.text}  (click to copy)`, onclick: () => { Host.clipboard.write(typeof c.raw === 'number' ? String(c.raw) : c.text); toast('Copied ' + c.text, 'ok'); } },
-        h('span', { class: 'k' }, c.expr.length > 22 ? c.expr.slice(0, 21) + '…' : c.expr), c.text));
-    }
-    this.calcError(this.calcErr);
+    el.classList.toggle('hidden', !this.measures.length);
+    if (!this.measures.length) { this.flashMeasure = null; if (el.isConnected) this.relayout(); return; }
+    const { cols, rows } = this.measureTable();
+    const fmt = (c) => (c.v != null ? PM.fmtSI(c.v, '', 6) : '—');
+    const copyText = (r) => r.cells.map((c) => (c.v != null ? String(c.v) : '')).join('\t');
+    const items = (r) => [
+      { label: r.cells.length > 1 ? 'Copy Values' : 'Copy Value', enabled: r.cells.some((c) => c.v != null), action: () => { Host.clipboard.write(copyText(r)); toast('Copied ' + r.cells.map(fmt).join('  '), 'ok'); } },
+      { label: 'Copy Expression', action: () => { Host.clipboard.write(r.m.expr); toast('Copied ' + r.m.expr, 'ok'); } },
+      { label: 'Edit in Calculator', action: () => { const inp = this.calcIn; if (!inp) return; inp.value = r.m.expr; this.histPos = null; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } },
+      { type: 'separator' },
+      { label: 'Delete', action: () => this.removeMeasure(r.m.id) },
+      { label: 'Delete All', action: () => this.clearMeasures() },
+    ];
+    let flashTr = null;
+    const tbody = h('tbody', null, rows.map((r) => {
+      const tr = h('tr', { 'data-id': r.m.id, oncontextmenu: (e) => Menus.popup(items(r), e) },
+        h('td', { class: 'expr', title: r.m.expr }, r.m.expr),
+        h('td', { class: 'an' }, h('span', { class: 'pill muted' }, KIND_LABEL[r.m.kind] || r.m.kind)),
+        r.cells.map((c) => (c.v != null
+          ? h('td', { class: 'num val', title: `${String(c.v)}  (click to copy)`, onclick: () => { Host.clipboard.write(String(c.v)); toast('Copied ' + fmt(c), 'ok'); } }, fmt(c))
+          : h('td', { class: 'num val none', title: c.err || '' }, '—'))),
+        h('td', { class: 'fill' }),
+        h('td', { class: 'del' }, h('button', { class: 'icon-btn', title: 'Delete this measurement', onclick: () => this.removeMeasure(r.m.id) }, icon('close'))));
+      if (r.m.id === this.flashMeasure) { tr.classList.add('flash'); flashTr = tr; }
+      return tr;
+    }));
+    const thead = h('thead', null, h('tr', null, h('th', { class: 'expr' }, 'Expression'), h('th', { class: 'an' }, 'Analysis'),
+      cols.map((c) => h('th', { class: 'num val', title: c.title }, c.head)), h('th', { class: 'fill' }), h('th', { class: 'del' })));
+    const body = h('div', { class: 'body' }, h('table', { class: 'sim-table wv-mt' }, thead, tbody));
+    el.append(h('div', { class: 'sim-panel-head' }, h('span', { class: 'title' }, 'MEASUREMENTS'), h('span', { class: 'pill muted' }, String(rows.length)), h('div', { class: 'grow' }),
+      h('button', { class: 'vs-button secondary small wv-meas-clear', title: 'Remove all measurements', onclick: () => this.clearMeasures() }, 'Clear all')), body);
+    this.flashMeasure = null;
+    // scroll the highlighted row into view inside the panel (not the window), once the panel is laid out
+    const reveal = () => {
+      if (!flashTr || !flashTr.isConnected) return;
+      const top = flashTr.offsetTop - thead.offsetHeight, bot = flashTr.offsetTop + flashTr.offsetHeight;
+      if (top < body.scrollTop) body.scrollTop = top; else if (bot > body.scrollTop + body.clientHeight) body.scrollTop = bot - body.clientHeight;
+    };
+    if (el.isConnected) { reveal(); this.relayout(); } else requestAnimationFrame(reveal);
   },
-  calcOut(s) { this.lastCalc = s; },
+  // the Expression column is elided only when the panel is too narrow: it leaves room for the analysis tag, up to three
+  // value columns and the delete button
+  sizeMeasures() {
+    const el = this.measEl;
+    if (!el || !el.isConnected || el.classList.contains('hidden')) return;
+    const n = el.querySelectorAll('thead th.val').length;
+    el.style.setProperty('--wv-expr-max', Math.max(160, el.clientWidth - 110 - 100 * Math.min(n, 3)) + 'px');
+  },
+  // the panel changed its height: the trace table and the plot take the new space
+  relayout() { this.fitPanels(); this.requestDraw(); },
 
   // ------------------------------------------------------------ files
   async openDialog() {

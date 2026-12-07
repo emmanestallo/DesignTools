@@ -7,6 +7,7 @@
 #   <out>/noise/noise.raw  RC low-pass output noise
 #   <out>/ac_r{500,1k,2k}/ac.raw  RC low-pass AC, R swept (three datasets / runs)
 #   <out>/xy/tran.raw      Lissajous: two 1 V sines 90° apart (1 MHz) and a 2 MHz sine, for X-Y plots
+#   <out>/vco/tran.raw     a clock whose frequency settles from 2.0 to 2.4 GHz (time constant 3 ns), for freq(...)
 set -eu
 out=$(mkdir -p "$1" && cd "$1" && pwd -P)
 NG=${NGSPICE:-$HOME/eda/tools/ngspice/bin/ngspice}
@@ -92,6 +93,17 @@ rc c 0 1k
 set filetype=binary
 tran 1n 2u 0 1n
 write tran.raw v(a) v(b) v(c)
+quit
+.endc
+.end"
+# phase 2π(f1 t + df τ (exp(−t/τ) − 1)): instantaneous frequency f1 − df exp(−t/τ), 0 to 1.2 V with tanh edges
+run vco "* wave fixture: VCO settling, 2.0 -> 2.4 GHz
+bclk clk 0 v = 0.6 + 0.6*tanh(4*sin(6.283185307179586*(2.4e9*time + 0.4e9*3e-9*(exp(-time/3e-9) - 1))))
+rclk clk 0 1k
+.control
+set filetype=binary
+tran 2p 20n 0 2p
+write tran.raw v(clk)
 quit
 .endc
 .end"

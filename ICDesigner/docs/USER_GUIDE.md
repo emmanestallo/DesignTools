@@ -598,13 +598,20 @@ The OUTPUTS header shows the number of outputs and has these buttons:
 | Math | `sqrt`, `log10`, `ln`, `exp`, `min`, `max`, `deriv`, `integ` |
 | Window | `clip(w, x1, x2)` |
 | Values | `ymax`, `ymin`, `xmax`, `xmin`, `pp`, `average` / `avg`, `rms`, `value(w, x)`, `initial`, `final` |
-| Timing | `cross(w, level, n, "rise"\|"fall"\|"either")`, `risetime(w, lo, hi)`, `falltime(w, hi, lo)`, `slewrate`, `freq`, `period`, `overshoot`, `settling(w, tol%)` |
+| Timing | `cross(w, level, n, "rise"\|"fall"\|"either")`, `risetime(w, lo, hi)`, `falltime(w, hi, lo)`, `slewrate`, `frequency` (average frequency), `overshoot`, `settling(w, tol%)` |
+| Per cycle | `freq(w, "rise"\|"fall", level)` (Hz), `period(w, "rise"\|"fall", level)` (s), `duty(w, level)` (%): waveforms against time, one point per cycle |
 | Frequency response | `bw(w, dB)`, `ugf`, `pm`, `gm` |
 | X-Y | `yvsy(y, x)`: y against x over the same sweep (see [X-Y graphs](#x-y-graphs)) |
 
 Example: `cross(v(out), vdd/2, 1, "fall") - cross(v(in), vdd/2, 1, "rise")`. An output such as `yvsy(v(out), v(in))` is a waveform output and is plotted in an X-Y graph.
 
-`average(w)` and `rms(w)` integrate over the whole waveform with the trapezoidal rule (for `rms`, applied to y²); `clip(w, x1, x2)` restricts them to a window.
+`average(w)` and `rms(w)` integrate over the whole waveform with the trapezoidal rule (for `rms`, applied to y²); `clip(w, x1, x2)` restricts them to a window. Of a one-point waveform they return its value and its magnitude.
+
+**Frequency, period and duty cycle.** A cycle lies between two consecutive crossings of a level in the chosen direction (default `"rise"`); the level defaults to the middle between the maximum and the minimum of the waveform.
+
+- `freq(w)`, `period(w)` and `duty(w)` return waveforms with one point per cycle, placed at the middle of the cycle: 1/T, T, and the time from the rising to the falling crossing divided by T, in %. `duty` always measures from rising crossings. In the waveform viewer they plot in the graph of `w` (for example frequency against time in the Transient graph), and `average(freq(w))` is the mean of the cycle frequencies. With fewer than two crossings they report an error.
+- `frequency(w)` is the average frequency as a number: (N − 1)/(t_N − t_1) over the N rising crossings of the middle level; NaN with fewer than two.
+- States saved by earlier versions, in which `freq(w)` and `period(w)` were numbers, are converted when they are loaded: `freq(w)` becomes `frequency(w)` and `period(w)` becomes `1/frequency(w)`, so their values and specs stay the same. The state is written in the new form at the next save.
 
 ### Running
 
@@ -703,7 +710,7 @@ The status bar shows the state (`ready`, `running d/n`, `k/n ok`), the elapsed t
 
 The waveform viewer opens when a run has outputs with Plot on, from the Analysis window (Results > Open Waveform Viewer), from the Library Manager (Tools > Waveform Viewer), or with a raw file on the command line (`ic-designer file.raw`). The plots of a new run replace the previous ones.
 
-The window holds the **results tree** (left), the graph tabs, the **toolbar**, the plot, the **navigator**, the **trace table**, the **calculator** row and the status bar. Splitters resize the tree and the trace table; in a small window both give up space so that the plot keeps about half the height. The colours follow the theme chosen in Tools > Settings of the Library Manager (figure: [Light Modern](screenshots/63_wave_light_theme.png)).
+The window holds the **results tree** (left), the graph tabs, the **toolbar**, the plot, the **navigator**, the **trace table**, the **measurements** list (while it holds a measurement), the **calculator** row and the status bar. Splitters resize the tree and the trace table; in a small window both give up space so that the plot keeps about half the height. The colours follow the theme chosen in Tools > Settings of the Library Manager (figure: [Light Modern](screenshots/63_wave_light_theme.png)).
 
 ### Results tree
 
@@ -790,8 +797,15 @@ Trace > Style… sets the **Colour** (one of the 8 palette slots, which follow t
 
 - **ƒx** inserts a function from a menu grouped as Signals, Waveform, Measure and X-Y, each entry with its arguments and meaning.
 - The field takes any expression of the Analysis window (see [Outputs](#outputs)). Enter or **Evaluate** evaluates it on the analysis of the active graph, for every dataset that has that analysis.
-- A waveform result becomes one trace per dataset, in a new strip unless Overlay is on; runs keep their colours. A number becomes a result chip (`ymax(v(out)) 1.76794`); the last five chips are kept, and a click on a chip copies its value. Errors are shown in red beside the button.
+- A waveform result becomes one trace per dataset, in a new strip unless Overlay is on; runs keep their colours. `freq(v(clk))` plots the frequency of each cycle of a clock against time, in Hz. Errors are shown in red beside the button.
+- A number becomes a row of the **MEASUREMENTS** list between the trace table and the calculator: one row per expression, with one value per run (the column headed by the run, `Value` for a single run) and the analysis it was evaluated on. An expression that is already listed is not added again; its row is highlighted. A run on which the expression fails shows `—`, with the reason in the tooltip; an expression that fails on every run adds no row.
+- **Measurement rows:** a click on a value copies the number at full precision (the tooltip shows it); × deletes the row and **Clear all** deletes every row. Right-click: Copy Value(s) (tab-separated for several runs), Copy Expression, Edit in Calculator, Delete, Delete All. The list shows five rows and then scrolls; with many runs it scrolls sideways, and the Expression column stays in view.
+- The measurements are evaluated on the loaded results: when a new run replaces the plots, the rows stay and show the values of the new run; a row whose analysis or signals are missing there shows `—`. File › Clear All also clears the list.
 - ↑ and ↓ recall the last 50 expressions, which are kept between sessions; Esc clears the field.
+
+![Clock settling from 2.0 to 2.4 GHz, its per-cycle frequency and the measurements list](screenshots/68_wave_calculator_measurements.png)
+
+The figure shows a clock whose frequency settles from 2.0 to 2.4 GHz with a time constant of 3 ns. `freq(v(clk))` plots the frequency of each cycle in a second strip, and the measurements list holds `frequency(clip(v(clk), 15n, 20n))` = 2.39866 GHz, the time at which the cycle frequency reaches 2.35 GHz (`cross(freq(v(clk)), 2.35g, 1, "rise")` = 6.24809 ns, cursor A), the mean duty cycle and the lowest cycle frequency.
 
 ### X-Y graphs
 
@@ -819,7 +833,7 @@ Trace > Style… sets the **Colour** (one of the 8 palette slots, which follow t
 - Both arguments must be waveforms. A complex operand enters as its magnitude: `yvsy(v(out), v(in))` of an AC run plots |v(out)| against |v(in)|, and a Nyquist plot is `yvsy(imag(w), real(w))`.
 - When x lies on another grid than y (for example `clip(v(in), 20n, 50n)`), x is interpolated onto the sweep points of y where the two overlap, and only those points are kept. Without overlap the result is an error.
 - An X-Y waveform combines with numbers and with X-Y waveforms on the same abscissa samples (`2*yvsy(v(out), v(in))`). Functions of the values apply to y: `db20`, `mag`, `abs`, `sqrt`, `ymax`, `ymin`, `pp`, `initial`, `final`, `overshoot`; `xmax` and `xmin` return the x value, that is, the value of the abscissa signal.
-- Functions that need a monotonic x refuse an X-Y waveform with *not defined for an X-Y waveform (apply it before yvsy)*: `deriv`, `integ`, `clip`, `average`/`avg`, `rms`, `value`, `cross`, `risetime`, `falltime`, `slewrate`, `freq`, `period`, `settling`, `bw`, `ugf`, `pm`, `gm`, and `yvsy` itself. Apply them to the operands instead: `yvsy(deriv(v(out)), v(in))`.
+- Functions that need a monotonic x refuse an X-Y waveform with *not defined for an X-Y waveform (apply it before yvsy)*: `deriv`, `integ`, `clip`, `average`/`avg`, `rms`, `value`, `cross`, `risetime`, `falltime`, `slewrate`, `freq`, `period`, `duty`, `frequency`, `settling`, `bw`, `ugf`, `pm`, `gm`, and `yvsy` itself. Apply them to the operands instead: `yvsy(deriv(v(out)), v(in))`.
 - CSV export writes the parameter, x and y of every curve.
 
 **Example 1: Lissajous figure from a transient.** An RC low-pass (R = 1 kΩ, C = 1 pF, f₋₃dB = 1/(2πRC) = 159.15 MHz) is driven by a 1 V sine at 159.15 MHz. The transient runs to 50 ns and saves from 20 ns (Start (save after) = 20n, that is, after 20 time constants), so the output `yvsy(v(out), v(in))` plots the steady state: an ellipse. At f₋₃dB the gain is 1/√2 and the phase −45°: v(out) = 0.707 V · sin(ωt − 45°). Cursor A at t = 4T = 25.13 ns, where v(in) crosses 0 V upwards, lands at (0 V ; −0.50 V); cursor B a quarter period later, at 26.70 ns, lands at (1 V ; 0.50 V). The phase follows from the height of the ellipse at x = 0: sin|φ| = 0.50 V / 0.707 V, so |φ| = 45°.

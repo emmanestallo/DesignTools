@@ -8,6 +8,8 @@
 //      plain save writes anastate_c
 //   5. the title bar names the loaded state; opening another state of the open cell from the Library Manager loads it
 //   6. a save that cannot be written (read-only state folder) reports the view and leaves the file as it was
+//   7. a version 1 state with freq(clip(...)) loads as frequency(clip(...)), version 2, not dirty; a version 2 state keeps
+//      freq(...)
 // Writes <out>/t_anastate.json; returns { pass, checks }.
 //   tests/run.sh tests/t_anastate.js <out>
 (async () => {
@@ -101,6 +103,26 @@
   await Host.proc.run({ cmd: 'chmod', args: ['u+w', fb] });
   check('6. failed save: reported with the view, file intact', r6.ok === false && /anastate_b/.test(r6.log) && bytes('anastate_b') === b6, r6);
   check('6. no temporary file left beside the state', Host.fs.list(fb).every((e) => e.name === 'ana.json'), Host.fs.list(fb).map((e) => e.name));
+
+  // 7. version 1 states: freq(w) was a number; loading converts it to frequency(w) (same value), marks the state version 2,
+  //    leaves it clean and the file untouched; a version 2 state keeps freq(w) (the per-cycle waveform)
+  const out = (expr) => ({ name: 'f', expr, analysis: 'tran', plot: false, spec: '15.999 16.001' });
+  check('7. setup: version 1 and version 2 states written', !ws.write(lib, cell, 'anastate_v1', 'ana', { ...st('9'), version: 1, outputs: [out('freq(clip(v(out), 1n, 9n))'), out('period(v(out))*2'), out('ymax(v(out))')] })
+    && !ws.write(lib, cell, 'anastate_v2', 'ana', { ...st('9'), version: 2, outputs: [out('freq(v(out))')] }), null);
+  const v1 = bytes('anastate_v1');
+  const loadV = (v) => ana(`(() => { ANA.load('${lib}', '${cell}', 'schematic', '${v}'); return { exprs: ANA.state.outputs.map((o) => o.expr), version: ANA.state.version, dirty: ANA.dirty, title: (document.querySelector('.tb-title') || {}).textContent }; })()`);
+  const r7 = await loadV('anastate_v1');
+  check('7. version 1: freq(clip(v(out), 1n, 9n)) loads as frequency(clip(v(out), 1n, 9n)), period(w)*2 as 1 / frequency(w) * 2, others unchanged',
+    JSON.stringify(r7.exprs) === JSON.stringify(['frequency(clip(v(out), 1n, 9n))', '1 / frequency(v(out)) * 2', 'ymax(v(out))']), r7);
+  check('7. version 1: state.version === 2 after loading, not dirty, file untouched', r7.version === 2 && r7.dirty === false && bytes('anastate_v1') === v1 && !/•/.test(r7.title || ''), r7);
+  await ana('ANA.saveState()');
+  check('7. saved: the file holds version 2 and the converted expression', JSON.parse(bytes('anastate_v1')).version === 2 && JSON.parse(bytes('anastate_v1')).outputs[0].expr === 'frequency(clip(v(out), 1n, 9n))', JSON.parse(bytes('anastate_v1')).version);
+  const r7b = await loadV('anastate_v1');
+  check('7. reloaded after the save: converted once only', r7b.exprs[0] === 'frequency(clip(v(out), 1n, 9n))' && r7b.version === 2, r7b);
+  const r7c = await loadV('anastate_v2');
+  check('7. version 2: freq(v(out)) keeps its text, not dirty', JSON.stringify(r7c.exprs) === '["freq(v(out))"]' && r7c.version === 2 && r7c.dirty === false, r7c);
+  const r7d = await ana(`(() => { const d = ANA.defaultState('${lib}', '${cell}', 'schematic'); return d.version; })()`);
+  check('7. a fresh default state is version 2 (saved as 2, so never converted)', r7d === 2, r7d);
   await Host.dev.snapshot('ana:last', OUT + '/ana_state.png');
   return finish();
 })();

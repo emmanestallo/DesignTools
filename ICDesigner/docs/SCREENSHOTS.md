@@ -46,6 +46,8 @@ The screenshots were taken from the demo libraries that the tests build (`tests/
 | The IHP LNA testbench `lna_tb`: RF port P1 (50 Ω) at the input, a common-source `sg13_lv_nmos` with inductor feeds, RF port P2 at the output, the gate bias VG. | Run with the S-parameter analysis chosen but no ports: the Choose Analyses dialog asks for the input and the output port and marks both fields. |
 | ![](screenshots/66_ana_nfmin_sweep.png) | ![](screenshots/67_wave_nfmin.png) |
 | After the NFmin sweep (VG 0.4 to 1.2 V in 25 mV steps at 2.4 GHz): `ymin(nfmin)` = 70.7 mdB at `xmin(nfmin)` = 0.925 V, where `db20(s_2_1)` = 3.60 dB and Rn = 63.2 Ω. | nfmin, the NF at 50 Ω and `db20(s_2_1)` against VG on a linear axis, cursor A at the optimum. |
+| ![](screenshots/68_wave_calculator_measurements.png) | |
+| Calculator: a clock settling from 2.0 to 2.4 GHz, its per-cycle frequency `freq(v(clk))` in Hz, and the measurements list (average frequency, settling time to 2.35 GHz at cursor A, mean duty cycle, lowest cycle frequency). | |
 
 ## Layout, DRC and LVS
 
@@ -132,13 +134,14 @@ The same block (MASH11DSM) placed and routed by HDLPhy on IHP SG13G2 (`tests/t_h
 All screenshots are real captures of the app, taken headless (Xvfb) at 1600 × 1000 by the shot scripts in `tests/`. `tests/shots.sh` runs them in order and copies the captures here under the names above:
 
 ```bash
-tests/shots.sh                  # all parts: main va cosim valib em hdlphy_ihp em_ct
+tests/shots.sh                  # all parts: main wave va cosim valib em hdlphy_ihp em_ct
 tests/shots.sh em hdlphy_ihp    # some parts only
 ```
 
 | Part | Shots | Script |
 |---|---|---|
 | `main` | 01–31, 40–48, 57–67 | `tests/t_screens.js` |
+| `wave` | 68 | `tests/t_wave_shots.js`, on the raw files of `tests/wave_fixtures.sh` (made in `/tmp/icd-demo/wave_raw`) |
 | `va` | 50, 51 | `tests/t_veriloga.js` (`shots=1`) |
 | `cosim` | 52–56 | `tests/t_cosim.js` (`shots=1`) |
 | `valib` | 70, 71 | `tests/t_valib_pll_shots.js`, running the build script `build_valib_pll.js` (an input, not in the repository) |

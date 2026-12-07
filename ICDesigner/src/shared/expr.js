@@ -4,10 +4,14 @@
 //   signals    v(out)  v(a,b)  i(V0)  vdb(out)  vp(out)  or a vector name: time, frequency, out
 //   arithmetic + - * / ^ on numbers and waveforms (complex for AC), numbers with SPICE suffixes (1n, 2.2k)
 //   waveforms  db20 db10 mag abs ph (degrees, unwrapped) real imag deriv integ sqrt log10 ln exp clip(w, x1, x2)
+//   per cycle  freq(w, edge="rise", level=mid) period(w, edge, level) duty(w, level=mid): one point per cycle between
+//              consecutive crossings of level (default (max + min)/2), at the cycle's midpoint; 1/T, T, high time/T in %
 //   X-Y        yvsy(y, x): y against x over y's sweep (X-Y waveform: abscissa = x, parameter p = the sweep)
 //   measures   ymax ymin xmax xmin pp average rms value(w, x) cross(w, level, n=1, "rise"|"fall"|"either")
-//              risetime(w, lo, hi) falltime(w, hi, lo) slewrate(w, lo, hi) freq(w) period(w) overshoot(w)
+//              risetime(w, lo, hi) falltime(w, hi, lo) slewrate(w, lo, hi) frequency(w) overshoot(w)
 //              bw(w, db=3) ugf(w) pm(w) gm(w) settling(w, tol%) final(w) initial(w)
+//   frequency(w) is the average frequency (N − 1)/(t_N − t_1) over the N rising mid-level crossings, the number that
+//   freq(w) returned in states of version 1 (migrateV1 rewrites those expressions).
 // A waveform is { x, re, im|null, xname, name }.
 
 const Expr = (() => {
@@ -144,6 +148,41 @@ const Expr = (() => {
   // index of the largest (sgn 1) or smallest (sgn -1) sample that is not NaN, first on ties; -1 if none
   const argExt = (y, sgn) => { let k = -1; for (let i = 0; i < y.length; i++) if (!Number.isNaN(y[i]) && (k < 0 || sgn * (y[i] - y[k]) > 0)) k = i; return k; };
   const dB = (w) => mag(w).map((v) => 20 * Math.log10(Math.max(v, 1e-300)));
+  // [min, max] by a loop (Math.max(...y) overflows the call stack on long arrays), with Math.min/Math.max semantics:
+  // NaN if any sample is NaN, [Infinity, -Infinity] for an empty array
+  const minMax = (y) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < y.length; i++) { const v = y[i]; if (Number.isNaN(v)) return [NaN, NaN]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    return [lo, hi];
+  };
+  const midLevel = (y) => { const [lo, hi] = minMax(y); return (hi + lo) / 2; };
+  // the crossings of level (default: mid level) in the direction edge of a per-cycle function f; at least two
+  function edges(w, edge, level, f) {
+    if (edge !== 'rise' && edge !== 'fall') throw new Error(`${f}: edge must be "rise" or "fall"`);
+    if (level != null && typeof level !== 'number') throw new Error(`${f}: level must be a number`);
+    const y = realOf(w);
+    const c = crossings(w.x, y, level == null ? midLevel(y) : level, edge);
+    if (c.length < 2) throw new Error(`${f}: fewer than two ${edge === 'rise' ? 'rising' : 'falling'} crossings of the level`);
+    return c;
+  }
+  // one point per cycle between consecutive crossings c[i], c[i+1]: x = the cycle's midpoint, y = val(T, i)
+  function perCycle(w, c, val) {
+    const n = c.length - 1, x = new Float64Array(n), re = new Float64Array(n);
+    for (let i = 0; i < n; i++) { x[i] = 0.5 * (c[i].x + c[i + 1].x); re[i] = val(c[i + 1].x - c[i].x, i); }
+    return { x, re, im: null, xname: w.xname, name: '' };
+  }
+  // duty cycle in % per cycle between consecutive rising crossings: the time to the falling crossing between them over
+  // the period (NaN for a cycle without one, a level that is only touched)
+  function duty(w, level) {
+    if (level != null && typeof level !== 'number') throw new Error('duty: level must be a number');
+    const y = realOf(w);
+    const c = crossings(w.x, y, level == null ? midLevel(y) : level, 'either');
+    const r = [];
+    for (let k = 0; k < c.length; k++) if (c[k].rise) r.push(k);
+    if (r.length < 2) throw new Error('duty: fewer than two rising crossings of the level');
+    // every crossing between two consecutive rising ones falls: the first is the one right after the rising crossing
+    return perCycle(w, r.map((k) => c[k]), (T, i) => (r[i] + 1 < r[i + 1] ? (100 * (c[r[i] + 1].x - c[r[i]].x)) / T : NaN));
+  }
 
   function binop(o, a, b) {
     const f = { '+': (p, q) => p + q, '-': (p, q) => p - q, '*': (p, q) => p * q, '/': (p, q) => p / q, '^': (p, q) => Math.pow(p, q) }[o];
@@ -211,6 +250,9 @@ const Expr = (() => {
         if (['clip', 'real', 'imag', 'mag', 'abs'].includes(a.f)) return unitOf(a.args[0]);
         if (['db20', 'db10', 'db'].includes(a.f)) return 'dB';
         if (['ph', 'phase'].includes(a.f)) return '°';
+        if (a.f === 'freq') return 'Hz';
+        if (a.f === 'period') return 's';
+        if (a.f === 'duty') return '%';
         return '';
       default: return '';
     }
@@ -250,17 +292,22 @@ const Expr = (() => {
     xmax: (w) => { const k = argExt(realOf(w), 1); return k < 0 ? NaN : w.x[k]; },
     xmin: (w) => { const k = argExt(realOf(w), -1); return k < 0 ? NaN : w.x[k]; },
     pp: (w) => FN.ymax(w) - FN.ymin(w),
-    average: (w) => { const y = realOf(w), x = w.x; let s = 0, L = 0; for (let i = 1; i < y.length; i++) { const d = x[i] - x[i - 1], v = 0.5 * (y[i] + y[i - 1]) * d; if (!Number.isNaN(v)) { s += v; L += d; } } return s / L; },
-    rms: (w) => { const y = realOf(w), x = w.x; let s = 0, L = 0; for (let i = 1; i < y.length; i++) { const d = x[i] - x[i - 1], v = 0.5 * (y[i] * y[i] + y[i - 1] * y[i - 1]) * d; if (!Number.isNaN(v)) { s += v; L += d; } } return Math.sqrt(s / L); },
+    // a one-point waveform: its value (average) and its magnitude (rms)
+    average: (w) => { const y = realOf(w), x = w.x; if (y.length === 1) return y[0]; let s = 0, L = 0; for (let i = 1; i < y.length; i++) { const d = x[i] - x[i - 1], v = 0.5 * (y[i] + y[i - 1]) * d; if (!Number.isNaN(v)) { s += v; L += d; } } return s / L; },
+    rms: (w) => { const y = realOf(w), x = w.x; if (y.length === 1) return Math.abs(y[0]); let s = 0, L = 0; for (let i = 1; i < y.length; i++) { const d = x[i] - x[i - 1], v = 0.5 * (y[i] * y[i] + y[i - 1] * y[i - 1]) * d; if (!Number.isNaN(v)) { s += v; L += d; } } return Math.sqrt(s / L); },
     value: (w, xv) => { const [a, b] = interp(w, xv); return w.im ? Math.hypot(a, b) : a; },
     initial: (w) => realOf(w)[0], final: (w) => { const y = realOf(w); return y[y.length - 1]; },
     cross: (w, th, n = 1, edge = 'either') => { const c = nth(crossings(w.x, realOf(w), th, edge), n); return c ? c.x : NaN; },
     risetime: (w, lo, hi) => { const y = realOf(w); const a = crossings(w.x, y, lo, 'rise')[0]; if (!a) return NaN; const b = crossings(w.x, y, hi, 'rise').find((c) => c.x >= a.x); return b ? b.x - a.x : NaN; },
     falltime: (w, hi, lo) => { const y = realOf(w); const a = crossings(w.x, y, hi, 'fall')[0]; if (!a) return NaN; const b = crossings(w.x, y, lo, 'fall').find((c) => c.x >= a.x); return b ? b.x - a.x : NaN; },
     slewrate: (w, lo, hi) => { const t = FN.risetime(w, lo, hi); return (hi - lo) / t; },
-    freq: (w) => { const y = realOf(w); const mid = (Math.max(...y) + Math.min(...y)) / 2; const c = crossings(w.x, y, mid, 'rise'); return c.length > 1 ? (c.length - 1) / (c[c.length - 1].x - c[0].x) : NaN; },
-    period: (w) => 1 / FN.freq(w),
-    overshoot: (w) => { const y = realOf(w); const fin = y[y.length - 1], ini = y[0]; const peak = fin >= ini ? Math.max(...y) : Math.min(...y); return (100 * (peak - fin)) / (fin - ini || 1); },
+    // average frequency over the rising mid-level crossings (the scalar freq of states of version 1)
+    frequency: (w) => { const y = realOf(w); const c = crossings(w.x, y, midLevel(y), 'rise'); return c.length > 1 ? (c.length - 1) / (c[c.length - 1].x - c[0].x) : NaN; },
+    // per cycle, against time: frequency 1/T, period T, duty cycle (%)
+    freq: (w, edge = 'rise', level = null) => perCycle(w, edges(w, edge, level, 'freq'), (T) => 1 / T),
+    period: (w, edge = 'rise', level = null) => perCycle(w, edges(w, edge, level, 'period'), (T) => T),
+    duty,
+    overshoot: (w) => { const y = realOf(w); const fin = y[y.length - 1], ini = y[0]; const [lo, hi] = minMax(y); const peak = fin >= ini ? hi : lo; return (100 * (peak - fin)) / (fin - ini || 1); },
     settling: (w, tol = 1) => { const y = realOf(w); const fin = y[y.length - 1], ini = y[0]; const band = Math.abs(fin - ini) * tol / 100; for (let i = y.length - 1; i >= 0; i--) if (Math.abs(y[i] - fin) > band) return w.x[Math.min(i + 1, y.length - 1)] - w.x[0]; return 0; },
     bw: (w, db = 3) => { const d = dB(w); const c = crossings(w.x, d, d[0] - db, 'fall', logx(w))[0]; return c ? c.x : NaN; },
     ugf: (w) => { const c = crossings(w.x, dB(w), 0, 'fall', logx(w))[0]; return c ? c.x : NaN; },
@@ -271,7 +318,7 @@ const Expr = (() => {
     yvsy,
   };
   // measures that need a monotonic abscissa refuse X-Y waveforms instead of returning a wrong number
-  for (const f of ['deriv', 'integ', 'clip', 'average', 'rms', 'value', 'cross', 'risetime', 'falltime', 'slewrate', 'freq', 'period', 'settling', 'bw', 'ugf', 'pm', 'gm']) {
+  for (const f of ['deriv', 'integ', 'clip', 'average', 'rms', 'value', 'cross', 'risetime', 'falltime', 'slewrate', 'freq', 'period', 'duty', 'frequency', 'settling', 'bw', 'ugf', 'pm', 'gm']) {
     const g = FN[f];
     FN[f] = (w, ...a) => { if (isW(w) && w.xy) throw new Error(`${f}: not defined for an X-Y waveform (apply it before yvsy)`); return g(w, ...a); };
   }
@@ -358,7 +405,35 @@ const Expr = (() => {
     return out;
   }
 
-  return { parse, run, evaluate, plotContext, signals, names, isW, interp, crossings, FN, mag, phaseDeg, unparse, nameUnit };
+  // expression of a state of version 1 in today's terms: freq(w) and period(w) were numbers (the average frequency and
+  // its inverse) and are rewritten to frequency(w) and 1/frequency(w), bracketed where precedence needs it. A text
+  // without these calls, or one that does not parse, is returned unchanged, character for character; calls with more
+  // than one argument did not exist then and are left as they are. Applying it twice gives the same text as once.
+  function migrateV1(text) {
+    let ast;
+    try { ast = parse(String(text)); } catch { return text; }
+    let hit = false;
+    const walk = (a) => {
+      switch (a.k) {
+        case 'neg': return { ...a, a: walk(a.a) };
+        case 'bin': return { ...a, a: walk(a.a), b: walk(a.b) };
+        case 'call': {
+          const args = a.args.map(walk);
+          if ((a.f === 'freq' || a.f === 'period') && args.length === 1) {
+            hit = true;
+            const f = { k: 'call', f: 'frequency', args };
+            return a.f === 'freq' ? f : { k: 'bin', o: '/', a: { k: 'num', v: 1, src: '1' }, b: f };
+          }
+          return { ...a, args };
+        }
+        default: return a;
+      }
+    };
+    const out = walk(ast);
+    return hit ? unparse(out) : text;
+  }
+
+  return { parse, run, evaluate, plotContext, signals, names, isW, interp, crossings, FN, mag, phaseDeg, unparse, nameUnit, migrateV1 };
 })();
 
 if (typeof module !== 'undefined') module.exports = { Expr };

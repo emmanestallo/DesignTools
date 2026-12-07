@@ -86,6 +86,11 @@ const ANA = {
     this.tech = this.ws.techOf(lib) || 'sky130A';
     // a state of an older version: the analyses it does not know get their defaults, the known ones their new fields
     this.state.analyses = AN.migrate(this.state.analyses, Tech.get(this.tech));
+    // version 1: freq(w) and period(w) were numbers; they are per-cycle waveforms now, so those outputs keep their values
+    // as frequency(w) and 1/frequency(w). Every loaded state is version 2 from here on (Workspace.write stamps a state
+    // without a version as 1, which would convert it again on its next load). Loading does not make the state dirty.
+    if (!(this.state.version >= 2)) for (const o of this.state.outputs || []) if (o && typeof o.expr === 'string') o.expr = Expr.migrateV1(o.expr);
+    this.state.version = 2;
     if (!this.state.models || !this.state.models.length) this.state.models = Tech.get(this.tech).models().map((m) => ({ ...m, enabled: true }));
     this.runs = [];
     this.dirty = false;
@@ -99,6 +104,7 @@ const ANA = {
   defaultState(lib, cell, view) {
     const t = Tech.get(this.ws.techOf(lib) || 'sky130A');
     return {
+      version: 2,
       design: { lib, cell, view: view || 'schematic' },
       models: t.models().map((m) => ({ ...m, enabled: true })),
       corners: [], temps: '27', vars: [],
