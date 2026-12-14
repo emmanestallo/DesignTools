@@ -11,7 +11,9 @@
  "cellBindings": {
   "LCDCO/dco_rdac": "layout"
  },
- "instBindings": {},
+ "instBindings": {
+  "/DAC": "schematic"
+ },
  "extraction": {
   "parasitics": "none"
  },

@@ -64,15 +64,19 @@
  ],
  "analyses": {
   "op": {
-   "enabled": true
+   "enabled": false
   },
   "tran": {
-   "enabled": false,
+   "enabled": true,
    "stop": "2.2u",
    "step": "0.5n",
    "start": "",
    "maxstep": "0.5n",
-   "uic": false
+   "uic": false,
+   "noisefmax": "",
+   "noisefmin": "",
+   "noiseseed": "",
+   "noiselte": ""
   },
   "dc": {
    "enabled": false,
@@ -102,21 +106,21 @@
   {
    "name": "vtune",
    "expr": "v(vtune)",
-   "analysis": "op",
+   "analysis": "tran",
    "plot": false,
    "spec": ""
   },
   {
    "name": "vmux",
    "expr": "v(xdac.vmux)",
-   "analysis": "op",
+   "analysis": "tran",
    "plot": false,
    "spec": ""
   },
   {
    "name": "idd",
    "expr": "-i(VDD)",
-   "analysis": "op",
+   "analysis": "tran",
    "plot": false,
    "spec": ""
   }

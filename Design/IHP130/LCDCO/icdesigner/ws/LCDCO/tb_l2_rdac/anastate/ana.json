@@ -2,7 +2,7 @@
  "design": {
   "lib": "LCDCO",
   "cell": "tb_l2_rdac",
-  "view": "config_c"
+  "view": "config"
  },
  "models": [
   {
